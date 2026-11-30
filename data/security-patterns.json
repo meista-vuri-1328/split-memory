@@ -1,0 +1,235 @@
+{
+ "schema_version": 1,
+ "snapshot": "2026-11-30",
+ "generated": "2026-12-01",
+ "items": [
+  {
+   "id": "P01",
+   "pattern": "Unsigned DLL autoload from a user folder at every start",
+   "where": [
+    "ZigZagBoi1/ScarlettPort",
+    "trustno1-coder/VIctory-NVIDIA"
+   ],
+   "severity": "medium",
+   "advice": "Check for and empty the autoload folder before the first run; a DLL-plant and persistence vector."
+  },
+  {
+   "id": "P02",
+   "pattern": "Self-updaters trusting only a same-origin hash",
+   "where": [
+    "PastiiJay/klbf-lab",
+    "ZigZagBoi1/ScarlettPort",
+    "californiaAlmonds/OpenScarlett"
+   ],
+   "severity": "medium",
+   "advice": "Turn off self-updaters and update checks. klbf's hash comes from the same API response; ScarlettPort publishes attestations its client does not verify; OpenScarlett has a startup check and a hidden fallback."
+  },
+  {
+   "id": "P03",
+   "pattern": "Unsigned prebuilt executables that cannot be tied to source",
+   "where": [
+    "trustno1-coder/VIctory-NVIDIA",
+    "fxceless/victory-fork",
+    "LooperSalty/AnyXboxX",
+    "PastiiJay/klbf-lab",
+    "drycheetah84/TomBox",
+    "boykopovar/AnyPS5"
+   ],
+   "severity": "medium",
+   "advice": "Never run prebuilt executables; build from source with locked dependencies."
+  },
+  {
+   "id": "P04",
+   "pattern": "PowerShell execution-policy bypass launchers",
+   "where": [
+    "TaynanGT/Vice-Tay",
+    "fxceless/victory-fork",
+    "PastiiJay/klbf-lab",
+    "trustno1-coder/VIctory-NVIDIA",
+    "3cvil/M1LK",
+    "californiaAlmonds/OpenScarlett"
+   ],
+   "severity": "low-medium",
+   "advice": "Read scripts before running; do not run launchers that write scripts to temp folders."
+  },
+  {
+   "id": "P05",
+   "pattern": "Unhashed or unpinned downloads",
+   "where": [
+    "fxceless/victory-fork",
+    "ZigZagBoi1/ScarlettPort",
+    "californiaAlmonds/OpenScarlett",
+    "3cvil/M1LK",
+    "TaynanGT/Vice-Tay"
+   ],
+   "severity": "low-medium",
+   "advice": "Populate SDK folders yourself from vendor sources; avoid fetchers without hashes (M1LK's DLSS installer refuses because its hash is an empty TODO)."
+  },
+  {
+   "id": "P06",
+   "pattern": "curl-to-bash from a mutable branch",
+   "where": [
+    "PastiiJay/klbf-lab"
+   ],
+   "severity": "medium",
+   "advice": "Do not pipe install scripts to a shell."
+  },
+  {
+   "id": "P07",
+   "pattern": "Signature checks that accept any signer",
+   "where": [
+    "trustno1-coder/VIctory-NVIDIA",
+    "fxceless/victory-fork"
+   ],
+   "severity": "low",
+   "advice": "Do not rely on these checks; AnyXboxX and ScarlettPort pin NVIDIA/AMD signers instead."
+  },
+  {
+   "id": "P08",
+   "pattern": "Driver or system state changes",
+   "where": [
+    "LooperSalty/AnyXboxX",
+    "Freminet/ScarlettX",
+    "fxceless/victory-fork"
+   ],
+   "severity": "low-medium",
+   "advice": "Expect driver-profile writes, a defined DOS device and scripts that scan or write to other drives; be careful with system-wide TDR changes."
+  },
+  {
+   "id": "P09",
+   "pattern": "Network not confined",
+   "where": [
+    "ZigZagBoi1/ScarlettPort",
+    "boykopovar/AnyPS5",
+    "ethan00013/keylime",
+    "drycheetah84/TomBox"
+   ],
+   "severity": "medium",
+   "advice": "Add an outbound firewall rule for the runtime executable. ScarlettPort's vendored XCL leaves networking on (a 21.5 MB crash-minidump upload recorded); the VIctory family and TuxBox confine the title."
+  },
+  {
+   "id": "P10",
+   "pattern": "Out-of-process injection and fault swallowing",
+   "where": [
+    "californiaAlmonds/OpenScarlett"
+   ],
+   "severity": "medium",
+   "advice": "APC-injected hook, remote import rewriting and handlers that swallow access violations by default; avoid on a main machine."
+  },
+  {
+   "id": "P11",
+   "pattern": "Unreviewable stripped files that tooling would execute",
+   "where": [
+    "Marvisak/VIctory",
+    "3cvil/M1LK",
+    "LooperSalty/AnyXboxX",
+    "brcly/TuxBox",
+    "Dark3581/AnyBox",
+    "gookie-dev/g6shim",
+    "boykopovar/AnyPS5",
+    "californiaAlmonds/OpenScarlett",
+    "xcl-dev/xcl"
+   ],
+   "severity": "low",
+   "advice": "Do not run cargo xtask install-hooks without reading .githooks/; read agent instruction files yourself before pointing an agent at a clone."
+  },
+  {
+   "id": "P12",
+   "pattern": "AI agents with repository write access",
+   "where": [
+    "3cvil/M1LK"
+   ],
+   "severity": "medium",
+   "advice": "An owner-triggered CI agent has contents: write with persisted credentials and chooses its model over curl at run time; treat the repo's CI as untrusted."
+  },
+  {
+   "id": "P13",
+   "pattern": "Cache or file planting",
+   "where": [
+    "californiaAlmonds/OpenScarlett",
+    "drycheetah84/TomBox",
+    "Freminet/ScarlettX"
+   ],
+   "severity": "low-medium",
+   "advice": "Shader caches, override HLSL or generated DLLs are read from fixed or temp paths without integrity checks; keep those folders locked down."
+  },
+  {
+   "id": "P14",
+   "pattern": "Self-updater with an elevated copy step",
+   "where": [
+    "sammwyy/xvalkyrie",
+    "voidopcode/vilocity"
+   ],
+   "severity": "medium",
+   "advice": "Do not click Update. xvalkyrie has no hash or signature and copies from a temp folder (a local race); vilocity's Update runs git pull and cargo build so any build script on main executes, plus an admin ACL edit never reverted."
+  },
+  {
+   "id": "P15",
+   "pattern": "Title networking left on by default",
+   "where": [
+    "xcl-dev/xcl",
+    "voidopcode/vilocity",
+    "ZigZagBoi1/ScarlettPort"
+   ],
+   "severity": "medium",
+   "advice": "Set XCL_NETWORK=0 or VILOCITY_NETWORK=0 and add a firewall rule. Contrast G6Recomp (never forwarded) and five-star-recomp (sealed); Holy, OpenScarlett CE and omonkeyz offer best-effort offline modes."
+  },
+  {
+   "id": "P16",
+   "pattern": "Native or kernel-adjacent helpers and host stability",
+   "where": [
+    "Steinkoloss/port-of-the-americas"
+   ],
+   "severity": "medium",
+   "advice": "A Wine unixlib using Wine-private layouts, a read-write /dev/udmabuf, 12+ GiB pinned, a systemd user unit, a default to ~/.wine and a committed ELF; use a dedicated user and prefix and keep the watchdog."
+  },
+  {
+   "id": "P17",
+   "pattern": "Agent-run, extremely fast merging",
+   "where": [
+    "xcl-dev/xcl",
+    "omonkeyz/xbox-emulator",
+    "luizwidmer/palmetto",
+    "sammwyy/xvalkyrie",
+    "voidopcode/vilocity"
+   ],
+   "severity": "medium",
+   "advice": "Process risk, not malware: about 60 PRs in under four hours (xcl), 440k LOC in about 10 days (omonkeyz); expect churn and weak review."
+  },
+  {
+   "id": "P18",
+   "pattern": "Executing Microsoft console binaries",
+   "where": [
+    "omonkeyz/xbox-emulator",
+    "OpenCommunityEdition/OpenScarlett",
+    "drycheetah84/TomBox"
+   ],
+   "severity": "medium",
+   "advice": "Legal and provenance risk: omonkeyz hosts console OS libraries in-process; the others call the user's own SDK libraries."
+  },
+  {
+   "id": "P19",
+   "pattern": "Weakened exploit mitigations by design",
+   "where": [
+    "xcl-dev/xcl",
+    "boykopovar/AnyPS5",
+    "Kajcsi/G6Recomp",
+    "luizwidmer/palmetto"
+   ],
+   "severity": "low",
+   "advice": "ASLR off, RWX arenas or non-W^X sections are inherent to the approach; run only in a VM or dedicated account."
+  },
+  {
+   "id": "P20",
+   "pattern": "Planted-DLL surfaces by bare name or environment variable",
+   "where": [
+    "xcl-dev/xcl",
+    "OpenCommunityEdition/OpenScarlett",
+    "omonkeyz/xbox-emulator",
+    "luizwidmer/palmetto"
+   ],
+   "severity": "low",
+   "advice": "Do not set library-directory environment variables from untrusted sources; keep the app directory write-protected."
+  }
+ ]
+}

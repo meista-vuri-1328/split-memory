@@ -1,0 +1,295 @@
+{
+ "schema_version": 1,
+ "snapshot": "2026-11-30",
+ "generated": "2026-12-01",
+ "items": [
+  {
+   "id": "M01",
+   "quantity": "Guard faults for fresh snapshots",
+   "value": "~2.3 M page faults per world frame",
+   "source_repo": "Marvisak/VIctory",
+   "source_ref": "shadow.rs:320",
+   "verified": false,
+   "context": "Root; fresh snapshots"
+  },
+  {
+   "id": "M02",
+   "quantity": "Copying untracked memory whole",
+   "value": "~1 s per frame",
+   "source_repo": "Marvisak/VIctory",
+   "source_ref": "shadow.rs:571-573",
+   "verified": false,
+   "context": "Root"
+  },
+  {
+   "id": "M03",
+   "quantity": "Texture detile/upload",
+   "value": "up to 430 MB a frame; 149 textures uploaded 3,195 times in one frame",
+   "source_repo": "Marvisak/VIctory",
+   "source_ref": "texture.rs:373-374,574",
+   "verified": false,
+   "context": "Root"
+  },
+  {
+   "id": "M04",
+   "quantity": "GetWriteWatch(RESET) cost",
+   "value": "30-70 us per call regardless of range; ~1.4 us per dirty page",
+   "source_repo": "3cvil/M1LK",
+   "source_ref": "watch.rs:66-70",
+   "verified": false,
+   "context": "Also seen in VIctory-NVIDIA"
+  },
+  {
+   "id": "M05",
+   "quantity": "Write-watch calls per frame",
+   "value": "~1,880 calls, ~40 ms per frame",
+   "source_repo": "3cvil/M1LK",
+   "source_ref": "watch.rs:71-74",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M06",
+   "quantity": "Write-watch pages per frame",
+   "value": "~7,000 pages, ~5 ms of a 55 ms frame",
+   "source_repo": "trustno1-coder/VIctory-NVIDIA",
+   "source_ref": "",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M07",
+   "quantity": "Guard protection changes",
+   "value": "~5 us each, serialised; ~590 faults per frame",
+   "source_repo": "ZigZagBoi1/ScarlettPort",
+   "source_ref": "titlewrite.rs",
+   "verified": false,
+   "context": "Also Belobug, AnyXboxX"
+  },
+  {
+   "id": "M08",
+   "quantity": "Finer than 64 KiB granularity",
+   "value": "\"made the checks cost more than the copies they saved\"",
+   "source_repo": "Marvisak/VIctory",
+   "source_ref": "watch.rs:41-43",
+   "verified": false,
+   "context": "Root's finding on uniform finer pages"
+  },
+  {
+   "id": "M09",
+   "quantity": "Copy-back amplification",
+   "value": "~98 MB fetched to land ~16 MB per frame (~6x); landing 58-60 ms of a 104 ms frame before rework",
+   "source_repo": "ZigZagBoi1/ScarlettPort",
+   "source_ref": "land.rs:5-12",
+   "verified": false,
+   "context": "Also VIctory-NVIDIA"
+  },
+  {
+   "id": "M10",
+   "quantity": "Snapshot volume before WRITE_SKIP",
+   "value": "3.97 GB per frame",
+   "source_repo": "TaynanGT/Vice-Tay",
+   "source_ref": "draw.rs:71-82",
+   "verified": false,
+   "context": "Also klbf-lab"
+  },
+  {
+   "id": "M11",
+   "quantity": "Stale-range walk",
+   "value": "scans ~7.6 GB to copy ~67 MB, ~20 ms per frame",
+   "source_repo": "3cvil/M1LK",
+   "source_ref": "README.md:232",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M12",
+   "quantity": "A leading fork's full frame",
+   "value": "47.3 ms: 33.7 ms preparing, 13.3 ms / 86.8 MB up, 12.6 ms / 29.9 MB back; 23.5-24.1 GB RAM; ~10 CPU cores busy",
+   "source_repo": "TaynanGT/Vice-Tay",
+   "source_ref": "docs/measurements.md:113-119",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M13",
+   "quantity": "M1LK frame",
+   "value": "215-220 ms: CPU prep 130-140 ms, refresh 72-86 ms, copy-back ~30 ms (170 before WC skip), GPU ~20 ms",
+   "source_repo": "3cvil/M1LK",
+   "source_ref": "README.md:51",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M14",
+   "quantity": "Ordering waits",
+   "value": "a title write next to shader-written memory forces a flight wait: 76 ms of a 187 ms frame",
+   "source_repo": "ZigZagBoi1/ScarlettPort",
+   "source_ref": "",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M15",
+   "quantity": "WriteProcessMemory vs NtWriteVirtualMemory copy-back",
+   "value": "\"1.2-1.9 s a frame\" saved by switching",
+   "source_repo": "TaynanGT/Vice-Tay",
+   "source_ref": "host.rs:10758-10766",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M16",
+   "quantity": "Zero-copy vs copies, read-heavy draws",
+   "value": "Astro Bot draws 164 ms in place vs 45 ms with copies (NVIDIA, Windows); Astroneer GPU 41 to 68 ms in place",
+   "source_repo": "boykopovar/AnyPS5",
+   "source_ref": "docs/dev/ARCHITECTURE.md:165",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M17",
+   "quantity": "Zero-copy, GTA-class workload",
+   "value": "457 ms GPU per frame; title buffers over the bus \"26 to 1,100 times slower than video memory\"; one binning shader 33.7 ms to <6 ms with atomics in VRAM",
+   "source_repo": "Dark3581/AnyBox",
+   "source_ref": "README.md:452",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M18",
+   "quantity": "Zero-copy with no copy protocol, overall speed",
+   "value": "3-4 fps (AnyBox), 0.5-2 fps (keylime, ALU-bound; PCIe ~20 MB/s measured, not yet binding), 10-17 s/frame (TuxBox)",
+   "source_repo": "Dark3581/AnyBox",
+   "source_ref": "",
+   "verified": false,
+   "context": "Across AnyBox, keylime, TuxBox reports"
+  },
+  {
+   "id": "M19",
+   "quantity": "M1LK in-place heaps",
+   "value": "\"no measured gain\"; opening locks pages (256 MiB untouched: 70 ms and 256 MB working set)",
+   "source_repo": "3cvil/M1LK",
+   "source_ref": "README.md:239; inplace.rs:13-17",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M20",
+   "quantity": "Uncached PCIe reads of imported host memory",
+   "value": "10-23 GB/s for read-once working sets (small re-read sets 200-2,675 GB/s) against 405-1,928 GB/s for VRAM; \"about 20 times slower\"",
+   "source_repo": "mewiof/Holy-Interoperability",
+   "source_ref": "docs/PLATFORM_NOTES.md:576-590",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M21",
+   "quantity": "Imported section views, random access",
+   "value": "random loads 224 ms against 8 ms from VRAM; 25-280x slower first reads, stores and atomics",
+   "source_repo": "ThatRecompDev/five-star-recomp",
+   "source_ref": "docs/physical-memory.md:191-201",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M22",
+   "quantity": "Imported pages on NVIDIA",
+   "value": "8-22x slower GPU loads and atomics than a driver CUSTOM L0 heap; XCL copies pages out and back to re-home them",
+   "source_repo": "xcl-dev/xcl",
+   "source_ref": "uma_driver.rs:1-10",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M23",
+   "quantity": "Write-watch scan of a 4 GiB window",
+   "value": "105 ms a look (old restart-at-base walk) down to 47 ms with every page written; VirtualQuery on 4 GiB ~40 ms a call",
+   "source_repo": "xcl-dev/xcl",
+   "source_ref": "title_textures.rs:1402-1405; uma.rs:538",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M24",
+   "quantity": "Descriptor-heap reconcile",
+   "value": "2.6-6 ms per execute on a 40 MB heap; 3.4-4.4 ms per submission for 38 MiB in palmetto",
+   "source_repo": "Steinkoloss/port-of-the-americas",
+   "source_ref": "docs/abi_matrix.md:518",
+   "verified": false,
+   "context": "Also palmetto docs/title_memory_model.md:46,66-70"
+  },
+  {
+   "id": "M25",
+   "quantity": "Copy per use, no change signal",
+   "value": "131,072 page pulls / 273 MiB per 300 s boot; 0 of 8,186 pulls in an A/B run were repeats, so caching does not help",
+   "source_repo": "luizwidmer/palmetto",
+   "source_ref": "docs/title_memory_model.md:46-75",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M26",
+   "quantity": "Pinned zero-copy slabs",
+   "value": "12.2 GiB of unswappable udmabuf (>=5.7 GiB never touched by the CPU at 46 s); one run took the desktop session down; a watchdog and a 22 GB systemd slice now guard it",
+   "source_repo": "Steinkoloss/port-of-the-americas",
+   "source_ref": "docs/ram_plan.md:20,86",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M27",
+   "quantity": "Sparse-bind churn",
+   "value": "a world-load burst of 135k binds cost 14 s of render-thread time before batching, 0.17 s after; one bind ~45-85 us",
+   "source_repo": "Steinkoloss/port-of-the-americas",
+   "source_ref": "scarlett_unix_unix.c:273-279,358-397",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M28",
+   "quantity": "Non-local budget ceiling",
+   "value": "the 6.1 GiB stream pool plus 2.2 GiB graphics heap already exceed a 16 GB machine's non-local segment (about half of RAM); pages without a heap read as zeros",
+   "source_repo": "ThatRecompDev/five-star-recomp",
+   "source_ref": "docs/physical-memory.md:161-167",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M29",
+   "quantity": "Barriers around indirect work",
+   "value": "~5 M argument clamps per boot with 3 transitions each; batching took one scene from 303.9 to 241.7 ms of queue time",
+   "source_repo": "ThatRecompDev/five-star-recomp",
+   "source_ref": "docs/physical-memory.md:246-254",
+   "verified": false,
+   "context": "Self-reported, single machine, unverified"
+  },
+  {
+   "id": "M30",
+   "quantity": "Texture refresh budgets (CPU detile)",
+   "value": "96 MiB + 8 MiB + 4 ms a present (omonkeyz); 8 MB hashed + 16 MB uploaded a submission (OpenScarlett CE); 64 B sampled per 64 KiB (port-of-the-americas, can miss changes); whole-texture refresh on the submit thread once cost 19 ms a frame (five-star)",
+   "source_repo": "omonkeyz/xbox-emulator",
+   "source_ref": "",
+   "verified": false,
+   "context": "Across several reports"
+  },
+  {
+   "id": "M31",
+   "quantity": "Shader bloat and compile cost",
+   "value": "one lane per thread ~73x bytecode (Holy); Leonida SPIR-V 6-17x, one shader 17 s and the largest >13 minutes (port-of-the-americas); 49K-line program >10 minutes in DXC (OpenScarlett CE); first translation ~70 minutes and 3,850-pipeline warm-up ~35 minutes (five-star)",
+   "source_repo": "mewiof/Holy-Interoperability",
+   "source_ref": "",
+   "verified": false,
+   "context": "Across several reports"
+  },
+  {
+   "id": "M32",
+   "quantity": "Memory duplication",
+   "value": "~33 GB commit (root); 30-46 GB private commit (Belobug); three resident instances of hot buffers (M1LK, VIctory-NVIDIA); 17.7 GB commit + 11.7 GB VRAM (TuxBox)",
+   "source_repo": "Marvisak/VIctory",
+   "source_ref": "",
+   "verified": false,
+   "context": "Across several reports"
+  }
+ ]
+}

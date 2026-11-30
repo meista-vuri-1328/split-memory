@@ -1,0 +1,35 @@
+# The Race to Split Memory: an automated AI analysis of the GTA VI console-to-PC port effort
+
+> Snapshot as of 30 Nov 2026 (refreshed weekly, next refresh ~7 Dec 2026). Static analysis of community projects that run the Xbox Series build of GTA VI on PC: how each works, how far it got, how much to trust it, and a roadmap of directions for low-end hardware. FPS figures are self-reported and unverified. The site contains no code, binaries, keys, dumps or game assets.
+
+## Pages
+
+- [The Race to Split Memory](https://meista-vuri-1328.github.io/split-memory/index.md): Landing page: plain-language summary and reading paths for general readers, technical readers and agent builders.
+- [Full report: the GTA VI console-to-PC port scene](https://meista-vuri-1328.github.io/split-memory/report.md): Full report: what each repository does, how far it got, how much to trust it, and why the memory problem is hard.
+- [Unified memory on split hardware: what 30 compatibility layers measured](https://meista-vuri-1328.github.io/split-memory/context.md): The scene set against other emulators, GPU unified-memory research, Linux HMM and GPU virtualisation: what agrees, what was missed, open questions.
+- [Roadmap: what to try next, ranked for low-end PCs](https://meista-vuri-1328.github.io/split-memory/roadmap.md): Directions to explore, ranked for low-end PC hardware, plus known dead ends.
+- [A shared benchmark protocol for unified-memory layers](https://meista-vuri-1328.github.io/split-memory/benchmark.md): Proposed shared benchmark protocol for comparing memory designs on one replay and one machine.
+- [Security and trust](https://meista-vuri-1328.github.io/split-memory/security.md): Security and trust patterns seen across the scene.
+- [Methodology](https://meista-vuri-1328.github.io/split-memory/methodology.md): How the review was done and its limits.
+- [Using this research with LLM agents](https://meista-vuri-1328.github.io/split-memory/agents.md): Guide for LLM agents: files, schemas, how to use the data safely.
+- [About this report](https://meista-vuri-1328.github.io/split-memory/about.md): Scope, disclaimer, corrections and takedown contact.
+- [Changelog](https://meista-vuri-1328.github.io/split-memory/changelog.md): What changed between weekly snapshots.
+
+## Data
+
+- [benchmark-protocol.json](https://meista-vuri-1328.github.io/split-memory/data/benchmark-protocol.json): 16 items, schema v1
+- [ceilings.json](https://meista-vuri-1328.github.io/split-memory/data/ceilings.json): 22 items, schema v1
+- [changes.json](https://meista-vuri-1328.github.io/split-memory/data/changes.json): 6 items, schema v1
+- [dead-ends.json](https://meista-vuri-1328.github.io/split-memory/data/dead-ends.json): 17 items, schema v1
+- [directions.json](https://meista-vuri-1328.github.io/split-memory/data/directions.json): 24 items, schema v1
+- [measurements.json](https://meista-vuri-1328.github.io/split-memory/data/measurements.json): 32 items, schema v1
+- [prior-art.json](https://meista-vuri-1328.github.io/split-memory/data/prior-art.json): 13 items, schema v1
+- [repos.json](https://meista-vuri-1328.github.io/split-memory/data/repos.json): 57 items, schema v1
+- [security-patterns.json](https://meista-vuri-1328.github.io/split-memory/data/security-patterns.json): 20 items, schema v1
+- [index.json](https://meista-vuri-1328.github.io/split-memory/data/index.json): list of data files, schema version, snapshot date
+
+## Optional
+
+- [llms-full.txt](https://meista-vuri-1328.github.io/split-memory/llms-full.txt): landing page, full report, wider context, roadmap, benchmark, security, methodology and agents pages concatenated
+- [mcp/server.mjs](https://meista-vuri-1328.github.io/split-memory/mcp/server.mjs): dependency-free read-only MCP server over the data files (see agents.md)
+- [SKILL.md](https://meista-vuri-1328.github.io/split-memory/skill/gta6-port-research/SKILL.md): agent skill for working on these projects safely

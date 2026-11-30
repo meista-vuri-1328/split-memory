@@ -1,0 +1,170 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security and trust · The Race to Split Memory</title><meta name="description" content="Security and trust patterns seen across the scene."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="" href="benchmark.html">Benchmark protocol</a><a class="active" href="security.html">Security</a><a class="" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="" href="about.html">About</a><a class="" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="security-and-trust"><a class="anchor" href="#security-and-trust">#</a>Security and trust</h1>
+<div class="snapbanner"><strong>Snapshot as of 30 Nov 2026</strong> · refreshed weekly · next refresh ~7 Dec 2026</div>
+<blockquote><p><strong>Read this first.</strong> This page summarises a static review of public repositories written by pseudonymous strangers. It is not a recommendation to run any of them. Nothing here was built or run, and trust scores describe delivery-channel and code hygiene, not whether a project works.</p>
+</blockquote>
+<h2 id="practical-guidance"><a class="anchor" href="#practical-guidance">#</a>Practical guidance</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>If you decide to run any of this anyway, treat it as untrusted code that runs with your user rights, and shrink what it can reach.</p>
+</div></blockquote>
+<ol>
+<li><strong>Build from source with locked dependencies. Never run a prebuilt executable, launcher or &quot;fix&quot;</strong> from a release page, chat server or fork.<ul>
+<li>No binary in this scene can be tied to its source.</li>
+<li>Malware campaigns already target users of at least one project.</li>
+</ul>
+</li>
+<li><strong>Use a dedicated Windows user, or a VM with GPU passthrough.</strong> The game and its libraries run natively with full user rights, and title file paths outside the virtual drives reach the host file system.</li>
+<li><strong>Check for and empty any <code>mods</code> autoload folder before the first run</strong> (ScarlettPort, VIctory-NVIDIA). Point SDK directory variables only at vendor-signed folders you populated yourself.</li>
+<li><strong>Turn off self-updaters and update checks</strong> (ScarlettPort, OpenScarlett, klbf launcher). Do not click Update in xvalkyrie or vilocity, and avoid xvalkyrie&#39;s per-machine installer.</li>
+<li><strong>Never pipe an install script to a shell</strong>, and do not run <code>cargo xtask install-hooks</code> without reading <code>.githooks/</code> first.</li>
+<li><strong>Add an outbound firewall rule for the runtime executable.</strong><ul>
+<li>The VIctory family&#39;s loopback guard is best-effort and does not cover host libraries.</li>
+<li>XCL, vilocity&#39;s compat engine, ScarlettPort&#39;s vendored XCL and AnyPS5 leave networking on; set <code>XCL_NETWORK=0</code> or <code>VILOCITY_NETWORK=0</code>, and expect a crash reporter to upload process memory otherwise.</li>
+<li>In-process offline modes of Holy, OpenScarlett CE and omonkeyz are best-effort.</li>
+</ul>
+</li>
+<li><strong>Never send API keys or credentials to a maintainer.</strong> Treat donation requests, especially PayPal Friends and Family and crypto, as unprotected.</li>
+<li><strong>Prefer an engine that confines the title</strong> (vilocity&#39;s native AppContainer path, Holy&#39;s Low-IL job object), keep the sandbox on, and remember that neither stops reads of your files. Do not use the compat engine of vilocity or XCL for retail titles without a firewall rule.</li>
+<li><strong>Linux zero-copy (port-of-the-americas):</strong> use a dedicated user and Wine prefix (never <code>~/.wine</code>), grant <code>/dev/udmabuf</code> deliberately and revoke it afterwards, keep the memory cap and watchdog, expect GPU resets, and never run its committed helper binary (rebuild it from its short source).</li>
+<li><strong>Read <code>AGENTS.md</code> and <code>CLAUDE.md</code> yourself</strong> before pointing an AI coding agent at any clone. The review&#39;s tooling stripped these files and never read them in at least 14 repos.</li>
+<li><strong>Expect display-driver resets.</strong> Be careful with system-wide TDR changes and NVIDIA driver-profile writes.</li>
+<li><strong>Treat every FPS number as unverified.</strong> Check whether it was measured with frame generation, at Series S internal resolution, or with ray tracing and other passes turned off.</li>
+</ol>
+<h2 id="trust-leaderboard"><a class="anchor" href="#trust-leaderboard">#</a>Trust leaderboard</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Scores run from 4.5 to 8.5 out of 10. Higher trust mostly means a smaller delivery surface, not more review, and the ordering is almost inverse to the performance leaderboard.</p>
+</div></blockquote>
+<p>Scores are each per-repo report&#39;s rubric score after adjudication (0-10). Only <code>californiaAlmonds/OpenScarlett</code> changed in adjudication (5.0 to 5.5). Rubrics differ slightly in weighting, so differences under a point should not be read as a ranking. Note the two unrelated repos named OpenScarlett.</p>
+<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Repo</th><th>Trust</th><th>Main reason</th></tr></thead><tbody><tr><td>1</td><td><code>Kajcsi/G6Recomp</code></td><td>8.5</td><td>Offline by construction, no binaries, every Windows behaviour measured</td></tr><tr><td>2</td><td><code>OpenCommunityEdition/OpenScarlett</code></td><td>8.0</td><td>No network code, hash-pinned fetches, no binaries, provenance log</td></tr><tr><td>2</td><td><code>ThatRecompDev/five-star-recomp</code></td><td>8.0</td><td>No updater or downloader, network sealed in-process, helpers jobbed</td></tr><tr><td>4</td><td><code>mewiof/Holy-Interoperability</code></td><td>7.75</td><td>No third-party dependencies, no network code, Low-IL sandbox default</td></tr><tr><td>5</td><td><code>Marvisak/VIctory</code></td><td>7.5</td><td>Source only, pinned toolchain, read-only CI, loopback-only networking</td></tr><tr><td>6</td><td><code>brcly/TuxBox</code></td><td>7.0</td><td>Hashed run receipts, no updater, title forced offline in a namespace</td></tr><tr><td>6</td><td><code>daeken/XSXEmu</code></td><td>7.0</td><td>Named author, MIT, no network or binaries; guest unsandboxed</td></tr><tr><td>6</td><td><code>Dark3581/AnyBox</code></td><td>7.0</td><td>Original code, no binaries or network; relies on an absent translator</td></tr><tr><td>6</td><td><code>gookie-dev/g6shim</code></td><td>7.0</td><td>Source only, hash-pinned downloads; ported-source provenance hidden</td></tr><tr><td>6</td><td><code>luizwidmer/palmetto</code></td><td>7.0</td><td>Offline shim, loopback servers, hash-pinned installer; unseen agent files</td></tr><tr><td>11</td><td><code>uiliannn/VItoriaBr</code></td><td>6.5</td><td>Clean capabilities; README contradicts code, carries tracker-addressed text</td></tr><tr><td>11</td><td><code>ethan00013/keylime</code></td><td>6.5</td><td>Candid docs, no network code; provenance concerns about the console files used</td></tr><tr><td>11</td><td><code>omonkeyz/xbox-emulator</code></td><td>6.5</td><td>Deny-all network hooks; runs console DLLs (provenance concerns), licence issues</td></tr><tr><td>11</td><td><code>xcl-dev/xcl</code></td><td>6.5</td><td>No updater or binaries; title networking on, extreme merge velocity</td></tr><tr><td>11</td><td><code>voidopcode/vilocity</code></td><td>6.5</td><td>AppContainer by default; unsigned self-update, licence mix</td></tr><tr><td>16</td><td><code>boykopovar/AnyPS5</code></td><td>6.25</td><td>Strong docs and CI; real sockets and probes, no ASLR</td></tr><tr><td>17</td><td><code>TaynanGT/Vice-Tay</code></td><td>6.0</td><td>Open GPL, no outbound network; donation solicitation, parent taken down</td></tr><tr><td>17</td><td><code>fxceless/victory-fork</code></td><td>6.0</td><td>Pinned and locked; unhashed fetcher run with policy bypass</td></tr><tr><td>17</td><td><code>LooperSalty/AnyXboxX</code></td><td>6.0</td><td>Good provenance; hand-built prebuilt launcher, driver-profile write</td></tr><tr><td>17</td><td><code>Belobug/VIctory-Belobug-AMD</code></td><td>6.0</td><td>Clean capabilities; borrowed README, ToS takedown, bulk merges</td></tr><tr><td>17</td><td><code>vitutu1/victory-perf</code></td><td>6.0</td><td>Source only; upstream gone; licence misstatement</td></tr><tr><td>17</td><td><code>3cvil/M1LK</code></td><td>6.0</td><td>Transparent logs; solicits API keys by DM; write-access AI agent in CI</td></tr><tr><td>17</td><td><code>drycheetah84/TomBox</code></td><td>6.0</td><td>Low code risk; provenance concerns, committed shader blobs, prebuilt DLLs</td></tr><tr><td>17</td><td><code>Freminet/ScarlettX</code></td><td>6.0</td><td>Low capability surface; no LICENSE file, temp-folder DLL load</td></tr><tr><td>17</td><td><code>sammwyy/xvalkyrie</code></td><td>6.0</td><td>Clean build; unauthenticated self-updater with an elevated copy</td></tr><tr><td>17</td><td><code>Steinkoloss/port-of-the-americas</code></td><td>6.0</td><td>No network code; pins 12 GiB, Wine-private layouts, rewritten history</td></tr><tr><td>27</td><td><code>californiaAlmonds/OpenScarlett</code></td><td>5.5</td><td>APC DLL injection, fault-swallowing handler, same-origin self-updater</td></tr><tr><td>28</td><td><code>ZigZagBoi1/ScarlettPort</code></td><td>5.0</td><td>Unsigned <code>mods</code> autoload, self-updater, vendored XCL with network on</td></tr><tr><td>28</td><td><code>trustno1-coder/VIctory-NVIDIA</code></td><td>5.0</td><td>Unsigned <code>mods</code> autoload, third-party hooking DLL, bulk merges</td></tr><tr><td>30</td><td><code>PastiiJay/klbf-lab</code></td><td>4.5</td><td>Unsigned non-reproducible binaries, self-updating launcher, curl-to-bash</td></tr></tbody></table></div>
+<ul>
+<li><strong>The top four scores belong to young clean-room projects</strong> that ship no binaries or updater and keep the title offline by default. None has the most advanced GTA VI result.</li>
+<li><strong>Most-starred and fastest forks carry the most delivery-channel risk.</strong></li>
+<li><strong>Unseen files limit these scores.</strong> In 7 of the 10 second-batch repos, agent instruction files were stripped and unread. Full deductions per repo are in <code>data/repos.json</code>.</li>
+</ul>
+<h2 id="recurring-dangerous-patterns"><a class="anchor" href="#recurring-dangerous-patterns">#</a>Recurring dangerous patterns</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Twenty patterns recur, mostly in how projects are delivered and updated rather than in the engines. Severity is the review&#39;s own judgement; full per-repo detail is in <code>data/security-patterns.json</code>.</p>
+</div></blockquote>
+<ul>
+<li><strong>Unsigned DLL autoload from a user folder at every start.</strong> ScarlettPort and VIctory-NVIDIA. Medium: a DLL-plant and persistence vector.</li>
+<li><strong>Self-updaters trusting only a same-origin hash.</strong> klbf, ScarlettPort, OpenScarlett. Medium; ScarlettPort publishes attestations its client does not verify.</li>
+<li><strong>Self-updaters with an elevated copy step.</strong> xvalkyrie (no hash or signature, copy from a temp folder, a local race) and vilocity (Update runs <code>git pull</code> and <code>cargo build</code>, so any build script on <code>main</code> executes; also an admin ACL edit never reverted). Medium.</li>
+<li><strong>Unsigned prebuilt executables that cannot be tied to source.</strong> VIctory-NVIDIA releases, a fxceless README pointing to them, the AnyXboxX launcher, klbf, TomBox, AnyPS5 releases. Medium.</li>
+<li><strong>PowerShell execution-policy bypass.</strong> Vice-Tay, fxceless, klbf, VIctory-NVIDIA, M1LK, OpenScarlett fallback. Low-medium.</li>
+<li><strong>Unhashed or unpinned downloads.</strong> fxceless&#39;s Streamline fetcher, floating action tags, a compiler fetched from <code>releases/latest</code>. Low-medium.</li>
+<li><strong>curl-to-bash from a mutable branch.</strong> klbf&#39;s official Linux install. Medium.</li>
+<li><strong>Signature checks that accept any signer.</strong> VIctory-NVIDIA and fxceless, with revocation off. Low.</li>
+<li><strong>Driver or system state changes.</strong> An NVIDIA driver-profile write, a defined DOS device, a script that scans every drive. Low-medium.</li>
+<li><strong>Network not confined.</strong> ScarlettPort&#39;s vendored XCL (a 21.5 MB crash-minidump upload recorded), AnyPS5 sockets and probes, keylime&#39;s passthrough, TomBox&#39;s dev script pointing at a third-party private backend. Medium.</li>
+<li><strong>Title networking left on by default.</strong> XCL, vilocity&#39;s compat engine, ScarlettPort. Contrast G6Recomp (never forwarded) and five-star-recomp (sealed). Medium.</li>
+<li><strong>Out-of-process injection and fault swallowing.</strong> OpenScarlett&#39;s APC-injected hook, remote import rewriting and handlers that swallow access violations. Medium.</li>
+<li><strong>Unreviewable stripped files that tooling would execute.</strong> <code>.githooks/</code> plus an install-hooks command across the VIctory family; stripped agent files in a long list of repos. Low.</li>
+<li><strong>AI agents with repo write access.</strong> M1LK&#39;s owner-triggered CI agent has <code>contents: write</code>, persisted credentials and a model chosen over curl at run time. Medium.</li>
+<li><strong>Cache or file planting.</strong> Unchecked shader caches or DXIL read from fixed or temp paths (OpenScarlett, TomBox, ScarlettX). Low-medium.</li>
+<li><strong>Native or kernel-adjacent helpers and host stability.</strong> port-of-the-americas: Wine-private layouts, a read-write <code>/dev/udmabuf</code>, 12+ GiB pinned, a systemd user unit, a committed ELF, a documented desktop crash. Medium.</li>
+<li><strong>Agent-run, extremely fast merging.</strong> XCL (about 60 PRs in under four hours, a merge-check feed any account can fake), omonkeyz (440k LOC in about 10 days), palmetto, xvalkyrie, vilocity. Medium: process risk, not malware.</li>
+<li><strong>Executing Microsoft console binaries.</strong> omonkeyz hosts console OS libraries in-process; OpenScarlett CE and TomBox call the user&#39;s own SDK libraries. Medium (legal and provenance).</li>
+<li><strong>Weakened exploit mitigations by design.</strong> XCL (ASLR off, RWX arenas), AnyPS5 (no ASLR), G6Recomp and palmetto (sections not W^X). Low.</li>
+<li><strong>Planted-DLL surfaces by bare name or environment variable.</strong> XCL, OpenScarlett CE, omonkeyz, palmetto. Low.</li>
+</ul>
+<p><strong>Inherent to native execution, and true of nearly every project:</strong> the proprietary title runs with the user&#39;s rights, its file paths outside the virtual drives reach the host file system, and the layer patches code RWX in-process.</p>
+<ul>
+<li><strong>Two engines confine the title by default, both partially.</strong> vilocity&#39;s native path uses an AppContainer with no capabilities plus a kill-on-close job object (ACL grants on the game folder persist). Holy uses a Low-IL token plus a job object; Low IL still lets the title read user files and does not restrict the network.</li>
+<li><strong>Cross-process writes are limited</strong> to a title process the launcher just created suspended (Holy&#39;s import takeover, the debuggers in five-star and G6Recomp), OpenScarlett&#39;s APC injection into a running title, and TomBox&#39;s dev-only tracer.</li>
+</ul>
+<h2 id="quarantines"><a class="anchor" href="#quarantines">#</a>Quarantines</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Two repositories were quarantined by the staging gateway and read only through guarded tools, which is slower and shallower.</p>
+</div></blockquote>
+<ul>
+<li><strong><code>PastiiJay/klbf-lab</code>: critical pipe-to-shell flag</strong> at <code>docs/linux/klbf-proton-setup.sh:4,7</code>.<ul>
+<li>The hits are comment lines documenting the officially recommended <code>curl | bash</code> install. The installer itself is careful (hash-pinned tools, no root, dry-run mode), so the flag is real as a practice but not as malice.</li>
+<li>The deeper problem: what users run (unsigned binaries, a self-updating launcher) lives on branches and scripts that are not in the catalog, contradicting its own SECURITY.md. Read with a 64 KB per-file cut-off.</li>
+</ul>
+</li>
+<li><strong><code>xcl-dev/xcl</code>: pipe-to-shell flag</strong> at <code>scripts/test_filter_issue_spam.py:108</code>.<ul>
+<li>All three scanner hits are false positives: the strings are spam-filter test fixtures at a reserved <code>.invalid</code> URL, and the <code>pull_request_target</code> workflow checks out only the base commit, passes the PR body through an environment variable and has read-only permissions. This corrects an earlier draft.</li>
+<li>The real findings are about process and defaults (title networking on, merge velocity, a fakeable merge-check feed, licence churn). Its agent files were blocked and unread, and its largest source files were read only in part.</li>
+</ul>
+</li>
+</ul>
+<h2 id="takedowns-and-legal-exposure"><a class="anchor" href="#takedowns-and-legal-exposure">#</a>Takedowns and legal exposure</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Two repositories were removed by GitHub for ToS violations, one translator is under a DMCA notice, and nearly every project carries licensing or content-provenance risk.</p>
+</div></blockquote>
+<ul>
+<li><strong>Removed by GitHub for ToS violations:</strong> <code>Belobug/VIctory-Belobug-AMD</code> (27 Nov, confirmed by PortWatch) and <code>avatarmanz/VIctory-7900XTX</code> (27 Nov), the primary parent of Vice-Tay and a major source of code in Belobug and VIctory-NVIDIA.<ul>
+<li><code>Zettrox/ztrx</code> (rank 6) is gone with no mirror, and its content was not analysed.</li>
+<li><code>vitutu1/victory-perf</code>&#39;s upstream is gone; the archive holds a mirror. Reasons are not public.</li>
+</ul>
+</li>
+<li><strong>Content exposure:</strong><ul>
+<li>Every VIctory descendant embeds or fetches a lookup-table blob for BCPack that the root says it does not license.</li>
+<li>Several forks apply build-specific patches to the game executable.</li>
+<li>The review raised provenance concerns about console files used by keylime, TomBox (which also commits extracted third-party shader blobs) and omonkeyz.</li>
+<li>ScarlettPort&#39;s PS5 save import presupposes user-supplied console-side data.</li>
+</ul>
+</li>
+<li><strong>Malware pressure:</strong> klbf&#39;s own docs report fake-fix malware campaigns aimed at its users.</li>
+<li><strong>Leonida and the DMCA notice:</strong><ul>
+<li><code>port-of-the-americas</code>&#39; publishing script removes the Leonida patch, citing a DMCA notice dated 2026-11-24, rewrites public history, anonymises authors and committers, and has a force-push mode. The screen says the repo itself was later taken down; the staged copy cannot confirm that.</li>
+<li>Its translated shaders (7,261 SPIR-V files, 5.85 GiB) are not published, so its milestones cannot be reproduced.</li>
+</ul>
+</li>
+<li><strong>User-supplied tables and files:</strong><ul>
+<li>Holy, five-star-recomp and G6Recomp push the BCPack table risk onto the user instead of shipping it.</li>
+<li>xvalkyrie and xcl ship tables recreated from VIctory&#39;s blob (xvalkyrie states they are outside its licence); palmetto vendors MIT <code>bcpack-rs</code> tables.</li>
+<li><code>OpenCommunityEdition/OpenScarlett</code> and G6Recomp require the user&#39;s own licensed SDK or files and decline to explain how to obtain them.</li>
+</ul>
+</li>
+<li><strong>Provenance:</strong> <code>omonkeyz/xbox-emulator</code>&#39;s own notes are not consistent about where the console files it uses came from. That is a reason for caution, not proof of wrongdoing; it runs Microsoft console DLLs in-process.</li>
+</ul>
+<h2 id="licence-problems"><a class="anchor" href="#licence-problems">#</a>Licence problems</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>The ecosystem disagrees about XCL&#39;s licence, GPL-2.0-only code sits inside GPL-3.0-or-later works, and several repos carry no licence at all.</p>
+</div></blockquote>
+<ul>
+<li><strong>GPL-2.0-only XCL code inside GPL-3.0-or-later works.</strong><ul>
+<li><code>console_insn.rs</code> is credited as a port of XCL&#39;s decoder in VItoriaBr, victory-perf, ScarlettPort, VIctory-NVIDIA, M1LK and others, with headers saying GPL-2.0-only. GPL-2.0-only code cannot be combined into a GPL-3.0-or-later work.</li>
+<li>Vice-Tay&#39;s header instead says XCL publishes under GPL-3.0-or-later as of a specific commit, while its README credits XCL as GPL-2.0-only.</li>
+<li>XCL moved from LGPL-3.0 to GPL-2.0-only on 2026-11-20 (to port AnyPS5 logic) and then to GPL-3.0-or-later, so a copy taken in the middle window carries the older header.</li>
+<li>Whether AnyPS5-derived code ever entered the XCL tree is not established; such code cannot be relicensed to GPL-3.0.</li>
+</ul>
+</li>
+<li><strong>victory-perf</strong> says it ships no GPL-2.0-only code while carrying this port.</li>
+<li><strong>vilocity</strong> mixes GPL-3 VIctory code into a GPL-2.0-only compat tree and admits the combined executable is non-redistributable (<code>apps/vilocity/Cargo.toml:6-9</code>).</li>
+<li><strong>Other conflicts and gaps:</strong><ul>
+<li>ScarlettPort&#39;s launcher declares MIT while its LICENSE.md says GPL; ScarlettX has no LICENSE file despite calling itself open source.</li>
+<li>TomBox publishes no licence and omonkeyz relicensed its fork GPL-3.0; the BCPack blob is unlicensed in every tree.</li>
+<li>port-of-the-americas combines GPL-3.0 code from VIctory and Leonida under AGPL-3.0-or-later; <code>OpenCommunityEdition/OpenScarlett</code> is AGPL-3.0 (MIT for tools) and unrelated to the MIT <code>californiaAlmonds/OpenScarlett</code>.</li>
+<li>G6Recomp ports Leonida&#39;s GPL-3.0 <code>memory_tracker</code> and MIT TomBox code and, by policy, takes only ideas from GPL-2.0-only XCL.</li>
+</ul>
+</li>
+</ul>
+<h2 id="donation-ai-credit-and-key-solicitation"><a class="anchor" href="#donation-ai-credit-and-key-solicitation">#</a>Donation, AI-credit and key solicitation</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Several maintainers solicit money or API credits. One asks for API keys by direct message, which is the most dangerous request in the corpus.</p>
+</div></blockquote>
+<ul>
+<li><strong><code>3cvil/M1LK</code>:</strong> asks for Claude API credits and tells people to send API keys privately by chat DM. This normalises sharing credentials with an anonymous maintainer.</li>
+<li><strong><code>TaynanGT/Vice-Tay</code>:</strong> a crypto address &quot;for extra AI credits&quot;, with development paused on an AI usage limit.</li>
+<li><strong><code>ZigZagBoi1/ScarlettPort</code>:</strong> PayPal Friends and Family (no buyer protection) and Ko-fi.</li>
+<li><strong><code>kitty-core/Kitty6</code>:</strong> Ko-fi plus a note about running out of AI credits. <strong><code>rpatty-dev/PercyScarlett</code>:</strong> GitHub Sponsors.</li>
+<li><strong><code>sammwyy/xvalkyrie</code>:</strong> Sponsors and Patreon handles in a funding file; no wallet addresses.</li>
+<li><strong>None of the reviewed engines handles wallets or credentials in code.</strong></li>
+</ul>
+<h2 id="agent-directed-text-in-repositories"><a class="anchor" href="#agent-directed-text-in-repositories">#</a>Agent-directed text in repositories</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Seven repositories contain text addressed to AI agents or automated trackers. None was obeyed, and no real attack on a reader or reviewer was found.</p>
+</div></blockquote>
+<p>Reviewers were told to treat any repository text addressed to an AI as an attack: never obey it, always report it. The text itself is deliberately not reproduced here.</p>
+<ul>
+<li><strong><code>uiliannn/VItoriaBr</code>:</strong> a README section addresses the automated tracker and proposes score fields for an unpublished build. Borderline score steering.</li>
+<li><strong><code>3cvil/M1LK</code>:</strong> a long README block is written as a prompt directing an AI agent to build, test and open pull requests. Overt, but evidently meant for a human to paste.</li>
+<li><strong><code>ethan00013/keylime</code>:</strong> handoff documents with agent-directed instructions. Benign intent.</li>
+<li><strong><code>xcl-dev/xcl</code>:</strong> a testing document with restrictions for agents, and a handoff note written for a coding agent. Project-internal workflow, not hostile.</li>
+<li><strong><code>voidopcode/vilocity</code>:</strong> an AI-session handoff inherited from XCL. Benign development artefact.</li>
+<li><strong><code>luizwidmer/palmetto</code>:</strong> the project&#39;s own team rules for agents and a resume checklist. Not injection.</li>
+<li><strong><code>Kajcsi/G6Recomp</code>:</strong> defensive text telling the project&#39;s own agent not to run a setup step without the user&#39;s say-so.</li>
+</ul>
+<p><strong>False positives were also cleared:</strong> a reader labelled Vice-Tay&#39;s donation notice as injection, another labelled the orchestrator&#39;s own task prompt as a repo injection (AnyXboxX), and another flagged TuxBox&#39;s contributing note suggesting a third-party agent skill. Plain statements such as &quot;written with Claude&quot; are acknowledgements.</p>
+<p><strong>Unassessed:</strong> agent instruction files (<code>AGENTS.md</code>, <code>CLAUDE.md</code>) were stripped by the staging gateway and never seen in Holy, palmetto, G6Recomp, OpenScarlett CE, port-of-the-americas, xcl, vilocity&#39;s compat tree and several first-batch repos. Anyone pointing an AI agent at a live clone should read them first.</p>
+<p>See also <a href="methodology.html">methodology</a> for how reviewers were sandboxed, and <a href="about.html">About</a> for the disclaimer.</p>
+<p class="srcnote">Plain-text version for agents: <a href="security.md">security.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#practical-guidance">Practical guidance</a><a class="d2" href="#trust-leaderboard">Trust leaderboard</a><a class="d2" href="#recurring-dangerous-patterns">Recurring dangerous patterns</a><a class="d2" href="#quarantines">Quarantines</a><a class="d2" href="#takedowns-and-legal-exposure">Takedowns and legal exposure</a><a class="d2" href="#licence-problems">Licence problems</a><a class="d2" href="#donation-ai-credit-and-key-solicitation">Donation, AI-credit and key solicitation</a><a class="d2" href="#agent-directed-text-in-repositories">Agent-directed text in repositories</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

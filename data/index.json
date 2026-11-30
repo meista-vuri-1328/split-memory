@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-11-30",
+  "generated": "2026-12-01",
+  "note": "Static analysis; FPS figures are self-reported and unverified. Data may be stale: check snapshot.",
+  "files": [
+    {
+      "file": "benchmark-protocol.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/benchmark-protocol.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 16
+    },
+    {
+      "file": "ceilings.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/ceilings.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 22
+    },
+    {
+      "file": "changes.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/changes.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 6
+    },
+    {
+      "file": "dead-ends.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/dead-ends.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 17
+    },
+    {
+      "file": "directions.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/directions.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 24
+    },
+    {
+      "file": "measurements.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/measurements.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 32
+    },
+    {
+      "file": "prior-art.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/prior-art.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 13
+    },
+    {
+      "file": "repos.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/repos.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 57
+    },
+    {
+      "file": "security-patterns.json",
+      "url": "https://meista-vuri-1328.github.io/split-memory/data/security-patterns.json",
+      "schema_version": 1,
+      "snapshot": "2026-11-30",
+      "items": 20
+    }
+  ]
+}

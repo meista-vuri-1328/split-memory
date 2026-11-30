@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-11-30",
+  "generated": "2026-12-01",
+  "note": "Techniques the scene uses or could use, mapped to earlier work outside the scene. 'evidence' says how each outside source was checked: source-read (code read), post-read (developer post read in full), excerpt (abstract, search excerpt or third-party summary only), general (widely documented, not re-checked). Scene figures are self-reported and unverified.",
+  "items": [
+    {
+      "id": "P1",
+      "technique": "Page-granular CPU write tracking",
+      "problem": "Find which guest pages the CPU changed since the GPU last saw them, at the smallest unit that keeps bookkeeping cheap.",
+      "prior": [
+        {"project": "yuzu", "mechanism": "Buffers aligned to 4096 bytes; one bit per page in bit arrays; only changed pages uploaded. Reported up to 84% faster on one GPU after the rewrite.", "source": "https://yuzu-mirror.github.io/entry/yuzu-bcr", "evidence": "post-read"},
+        {"project": "Xenia", "mechanism": "Invalidation at system-page granularity; per-page valid bitmasks in 64-page blocks; watches bucketed in 4 MB.", "source": "https://github.com/xenia-project/xenia/blob/master/src/xenia/gpu/shared_memory.h", "evidence": "source-read"},
+        {"project": "shadPS4", "mechanism": "Buffer cache tracks at host page size with a bit-based tracker.", "source": "https://github.com/shadps4-emu/shadPS4", "evidence": "excerpt"}
+      ],
+      "scene_status": "default",
+      "scene_repos": ["Marvisak/VIctory", "trustno1-coder/VIctory-NVIDIA", "TaynanGT/Vice-Tay"],
+      "scene_note": "Tracks 64 KiB pieces (4 KiB parts inside in some forks) via GetWriteWatch at 30-70 us per call. Uniformly finer tracking was measured as costing more in checks than it saved.",
+      "relation": "disagrees",
+      "ceilings": ["C1", "F9"],
+      "directions": ["D2", "D6", "D16"],
+      "dead_ends": ["DE3"],
+      "open_question": "Can a fine copy mask (from the GPU compare pass or translator write marks) recover the emulator norm without fine discovery?"
+    },
+    {
+      "id": "P2",
+      "technique": "Lazy readback: keep GPU-written memory on the GPU until the CPU touches it",
+      "problem": "Avoid copying GPU results back to guest memory when the CPU never reads them.",
+      "prior": [
+        {"project": "Xenia", "mechanism": "RangeWrittenByGpu marks ranges such as resolves as GPU-written and protects them instead of copying back; readback is a separate optional path.", "source": "https://github.com/xenia-project/xenia/blob/master/src/xenia/gpu/shared_memory.h", "evidence": "source-read"},
+        {"project": "shadPS4", "mechanism": "Precise readbacks protect GPU-written pages so the first CPU read faults and pulls data back; one write-up reports stalling readbacks cut from about 350/s to about 6/s after a fix.", "source": "https://github.com/shadps4-emu/shadPS4/issues/4316", "evidence": "excerpt"},
+        {"project": "RPCS3", "mechanism": "Texture cache keeps host copies; a protection fault on access triggers a flush back to guest memory.", "source": "https://rpcs3.net/blog/?p=1495", "evidence": "excerpt"}
+      ],
+      "scene_status": "proposed",
+      "scene_repos": ["ZigZagBoi1/ScarlettPort", "omonkeyz/xbox-emulator", "LooperSalty/AnyXboxX", "Dark3581/AnyBox"],
+      "scene_note": "Named or proposed in two repos, ported off by default and unmeasured in one, and implemented with a whole-queue drain in AnyBox. Leading forks copy back every submission. No repo cites the precedents.",
+      "relation": "untested",
+      "ceilings": ["C3", "F4", "F9"],
+      "directions": ["D15"],
+      "dead_ends": [],
+      "open_question": "How many GPU-written pages does the title's CPU actually read per frame?"
+    },
+    {
+      "id": "P3",
+      "technique": "User-facing accuracy settings for GPU-to-CPU visibility",
+      "problem": "Default to fast and approximate, and let titles that need exact GPU-to-CPU data turn it on.",
+      "prior": [
+        {"project": "Dolphin", "mechanism": "Store EFB Copies to Texture Only; Defer EFB Copies to RAM.", "source": "https://bugs.dolphin-emu.org/issues/11937", "evidence": "excerpt"},
+        {"project": "RPCS3", "mechanism": "Write/Read Color Buffers and Depth Buffers options, tuned per game by users.", "source": "https://forums.rpcs3.net/showthread.php?pid=313739", "evidence": "excerpt"},
+        {"project": "Xenia", "mechanism": "Optional resolve readback (d3d12_readback_resolve).", "source": "https://docs.libretro.com/library/xenia_edge/", "evidence": "excerpt"},
+        {"project": "shadPS4", "mechanism": "Readbacks setting introduced in v0.10.0 to emulate shared memory.", "source": "https://github.com/shadps4-emu/shadPS4/releases", "evidence": "excerpt"},
+        {"project": "yuzu", "mechanism": "GPU accuracy levels.", "source": "https://yuzu-mirror.github.io/", "evidence": "general"}
+      ],
+      "scene_status": "absent",
+      "scene_repos": [],
+      "scene_note": "Forks expose per-GPU presets, resolution and frame-generation switches, but not which memory gets reconciled.",
+      "relation": "untested",
+      "ceilings": ["C3"],
+      "directions": [],
+      "dead_ends": [],
+      "open_question": "Which GPU-to-CPU paths does this title need exactly, and which can be approximate?"
+    },
+    {
+      "id": "P4",
+      "technique": "Asynchronous kernel dirty tracking (userfaultfd WP_ASYNC + PAGEMAP_SCAN)",
+      "problem": "Cheaper write discovery than per-call write-watch or per-fault guard pages.",
+      "prior": [
+        {"project": "Linux 6.7", "mechanism": "PAGEMAP_SCAN ioctl with async write-protect; the patch series names emulating Windows GetWriteWatch for games as its motivation.", "source": "https://lore.kernel.org/lkml/20230309135718.1490461-1-usama.anjum@collabora.com/", "evidence": "excerpt"},
+        {"project": "Linux kernel docs", "mechanism": "PAGE_IS_WRITTEN with uffd write-protect ranges implements userspace dirty tracking.", "source": "https://docs.kernel.org/6.7/admin-guide/mm/pagemap.html", "evidence": "excerpt"}
+      ],
+      "scene_status": "partial",
+      "scene_repos": ["boykopovar/AnyPS5"],
+      "scene_note": "Used only by the PS5 layer. No Xbox-title route measures it, including the Linux routes.",
+      "relation": "untested",
+      "ceilings": ["C1", "F2"],
+      "directions": ["D7"],
+      "dead_ends": [],
+      "open_question": "Is PAGEMAP_SCAN under Proton cheaper per look than GetWriteWatch on Windows for the same workload?"
+    },
+    {
+      "id": "P5",
+      "technique": "Fault-driven page migration between CPU and GPU memory",
+      "problem": "Move pages to whichever processor uses them, on demand, instead of copying everything or reading across the bus forever.",
+      "prior": [
+        {"project": "CUDA Unified Memory", "mechanism": "GPU page faults handled in batches by the driver; far-fault cost reported at about 30-45 us.", "source": "https://tallendev.github.io/assets/papers/sc21.pdf", "evidence": "excerpt"},
+        {"project": "Linux HMM / NVIDIA HMM", "mechanism": "Device mirrors the process page table; malloc memory accessible from GPU threads on PCIe systems, placed by page faults.", "source": "https://developer.nvidia.com/blog/simplifying-gpu-application-development-with-heterogeneous-memory-management", "evidence": "excerpt"}
+      ],
+      "scene_status": "absent",
+      "scene_repos": ["Dark3581/AnyBox"],
+      "scene_note": "D3D12 and Vulkan graphics do not expose GPU page faults. AnyBox's VRAM promotion with fault-back on CPU touch is the closest analogue.",
+      "relation": "not-applicable",
+      "ceilings": ["C2", "C8"],
+      "directions": ["D4"],
+      "dead_ends": [],
+      "open_question": "Could a compute-API side channel (CUDA/HIP interop with HMM) migrate title memory for a graphics workload at acceptable cost?"
+    },
+    {
+      "id": "P6",
+      "technique": "GPU-side fault or miss buffer",
+      "problem": "Let shaders report accesses to unmapped or unresident guest addresses so the host can map them later.",
+      "prior": [
+        {"project": "shadPS4", "mechanism": "Fault buffer processed by a compute shader (fault_buffer_process.comp); device-address page table.", "source": "https://github.com/shadps4-emu/shadPS4", "evidence": "excerpt"}
+      ],
+      "scene_status": "partial",
+      "scene_repos": ["boykopovar/AnyPS5"],
+      "scene_note": "Ported under licence in the PS5 layer; studied in a screened repo. Xbox-title layers read unmapped addresses as zero.",
+      "relation": "untested",
+      "ceilings": ["C4", "C10"],
+      "directions": [],
+      "dead_ends": [],
+      "open_question": "How many lost accesses does the title make to unmapped pages per frame, and would a miss buffer recover them?"
+    },
+    {
+      "id": "P7",
+      "technique": "Zero-copy import of host memory into the GPU",
+      "problem": "Remove the copy protocol by letting the GPU read title memory in place.",
+      "prior": [
+        {"project": "CUDA pinned / zero-copy memory", "mechanism": "Right for read-once data, wrong for data read many times over PCIe.", "source": "", "evidence": "general"},
+        {"project": "Wine (WoW64)", "mechanism": "Used VK_EXT_external_memory_host for 32-bit mapping before a dedicated extension.", "source": "https://gitlab.winehq.org/wine/wine/-/merge_requests/1502", "evidence": "excerpt"}
+      ],
+      "scene_status": "default",
+      "scene_repos": ["Dark3581/AnyBox", "ethan00013/keylime", "mewiof/Holy-Interoperability", "ThatRecompDev/five-star-recomp", "brcly/TuxBox"],
+      "scene_note": "Measured uncached-read tax of about 20x, 25-280x and 8-22x against VRAM in three projects.",
+      "relation": "agrees",
+      "ceilings": ["C8", "C9"],
+      "directions": ["D4", "D24"],
+      "dead_ends": ["DE4", "DE5"],
+      "open_question": "Is imported memory cached for GPU reads on consumer APUs?"
+    },
+    {
+      "id": "P8",
+      "technique": "Layer-owned or placed address space",
+      "problem": "Give shaders a single-load address for guest memory.",
+      "prior": [
+        {"project": "Xenia", "mechanism": "One 512 MB GPU buffer covering all guest physical memory; tiled resources with 4 MB heaps where supported.", "source": "https://github.com/xenia-project/xenia/blob/master/src/xenia/gpu/d3d12/d3d12_shared_memory.cc", "evidence": "source-read"},
+        {"project": "Vulkan / Wine / Mesa", "mechanism": "VK_EXT_map_memory_placed lets the application choose the virtual address of a mapping.", "source": "https://docs.vulkan.org/features/latest/features/proposals/VK_EXT_map_memory_placed.html", "evidence": "excerpt"}
+      ],
+      "scene_status": "partial",
+      "scene_repos": ["xcl-dev/xcl", "luizwidmer/palmetto", "Steinkoloss/port-of-the-americas"],
+      "scene_note": "Works but hits caps: 32-bit VAs, at most 16 windows, a 256 GiB window. A 16 GB guest does not fit as easily as Xenia's 512 MB.",
+      "relation": "agrees",
+      "ceilings": ["C4", "C10"],
+      "directions": [],
+      "dead_ends": [],
+      "open_question": "Can placed mappings put host-visible GPU memory at the title's own addresses on Windows hosts?"
+    },
+    {
+      "id": "P9",
+      "technique": "Fallback shaders while specialised shaders compile",
+      "problem": "Hide long first-use shader and pipeline compiles.",
+      "prior": [
+        {"project": "Dolphin", "mechanism": "Ubershaders interpret any pipeline configuration while the specialised shader compiles in the background (hybrid mode).", "source": "https://dolphin-emu.org/blog/2017/07/30/ubershaders/", "evidence": "excerpt"}
+      ],
+      "scene_status": "absent",
+      "scene_repos": [],
+      "scene_note": "The scene relies on ahead-of-time prebuilds and caches; first translations of about 70 minutes and single shaders of 17 s are reported.",
+      "relation": "agrees",
+      "ceilings": ["F7"],
+      "directions": ["D10", "D21"],
+      "dead_ends": [],
+      "open_question": "Is a generic GFX10 interpreter shader feasible for this title's shader mix, or is AOT the only route?"
+    },
+    {
+      "id": "P10",
+      "technique": "Hosts with unified or coherent physical memory",
+      "problem": "Remove the PCIe split rather than work around it.",
+      "prior": [
+        {"project": "AMD MI300A", "mechanism": "Unified physical memory performs on par with explicitly managed memory and cut memory use by up to 44% across six applications.", "source": "https://arxiv.org/abs/2508.12743", "evidence": "excerpt"},
+        {"project": "NVIDIA Grace Hopper", "mechanism": "Two pools joined by a coherent 900 GB/s NVLink-C2C link.", "source": "https://developer.nvidia.com/blog/nvidia-grace-hopper-superchip-architecture-in-depth/", "evidence": "excerpt"}
+      ],
+      "scene_status": "absent",
+      "scene_repos": [],
+      "scene_note": "In-place heap code exists in several forks but has never been measured on an APU.",
+      "relation": "untested",
+      "ceilings": ["C2", "C8"],
+      "directions": ["D1", "D24"],
+      "dead_ends": [],
+      "open_question": "What do imported-memory GPU reads cost on Steam Deck, Ryzen AI and Strix Halo-class hosts through D3D12 or Vulkan?"
+    },
+    {
+      "id": "P11",
+      "technique": "High-level emulation of the graphics API",
+      "problem": "Translate API calls instead of emulating the GPU's command processor.",
+      "prior": [
+        {"project": "Cxbx-Reloaded / xemu", "mechanism": "Cxbx-Reloaded HLE'd the Xbox graphics API, later took xqemu's low-level GPU code for parts; xemu (LLE) became the usual recommendation.", "source": "https://emulation.gametechwiki.com/index.php/Xbox", "evidence": "excerpt"},
+        {"project": "Xbox 360 on Xbox One", "mechanism": "One emulator for all titles, replacing per-game shims that did not scale.", "source": "https://cinemablend.com/games/Here-How-Xbox-One-Backwards-Compatibility-Works-72606.html", "evidence": "excerpt"}
+      ],
+      "scene_status": "default",
+      "scene_repos": ["Marvisak/VIctory"],
+      "scene_note": "Every runnable layer uses the put-limit = 0 trick so packets arrive as calls. Parsing PM4 for this title is recorded as a dead end.",
+      "relation": "untested",
+      "ceilings": ["C3"],
+      "directions": ["D8"],
+      "dead_ends": ["DE7"],
+      "open_question": "Does this title rely on GPU behaviour the API hides, as Xbox titles did for Cxbx-Reloaded?"
+    },
+    {
+      "id": "P12",
+      "technique": "Fixing the host API instead of working around it",
+      "problem": "Host API rules (import alignment, heap caps, placement) block the design.",
+      "prior": [
+        {"project": "Wine / Khronos / Mesa", "mechanism": "VK_EXT_map_memory_placed written for Wine WoW64 and implemented in drivers.", "source": "https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/28928", "evidence": "excerpt"},
+        {"project": "Venus (virtio-gpu)", "mechanism": "Documents reliance on host-visible memory assumptions that are not guaranteed by Vulkan but hold on current drivers.", "source": "https://docs.mesa3d.org/drivers/venus.html", "evidence": "excerpt"}
+      ],
+      "scene_status": "absent",
+      "scene_repos": [],
+      "scene_note": "Import rules (committed, 64 KiB-aligned, at most 4 GiB per heap) are worked around per repo; no API proposal or driver report found.",
+      "relation": "not-applicable",
+      "ceilings": ["C9"],
+      "directions": [],
+      "dead_ends": ["DE11"],
+      "open_question": "Which single D3D12 or Vulkan change would remove the most per-repo workarounds?"
+    },
+    {
+      "id": "P13",
+      "technique": "Shared benchmarks and progress reports",
+      "problem": "Make results comparable across designs and over time.",
+      "prior": [
+        {"project": "Dolphin, RPCS3, Xenia, yuzu", "mechanism": "Compatibility lists and regular progress reports with before-and-after measurements.", "source": "https://yuzu-mirror.github.io/entry/yuzu-bcr", "evidence": "general"}
+      ],
+      "scene_status": "partial",
+      "scene_repos": ["PastiiJay/klbf-lab", "vitutu1/victory-perf", "Belobug/VIctory-Belobug-AMD"],
+      "scene_note": "A community result format with a checker and record/replay tooling exist; no controlled same-machine comparison of memory designs.",
+      "relation": "untested",
+      "ceilings": [],
+      "directions": ["D11"],
+      "dead_ends": [],
+      "open_question": "What does one replay show when run through each memory family on one low-end machine?"
+    }
+  ]
+}

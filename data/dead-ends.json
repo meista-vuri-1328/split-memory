@@ -1,0 +1,271 @@
+{
+ "schema_version": 1,
+ "snapshot": "2026-11-30",
+ "generated": "2026-12-01",
+ "items": [
+  {
+   "id": "DE1",
+   "approach": "CPU interpretation of the title",
+   "why": "The title is already x86-64 Windows-derived code, so interpretation is orders of magnitude slower for no gain; the one interpreter runs only self-built test programs.",
+   "evidence": [
+    {
+     "slug": "anrq0/SeriesX-Emulator",
+     "ref": "UNIFIED section 4, CPU interpretation row"
+    }
+   ],
+   "revisit_if": "The target host CPU is not x86-64 and no native-execution route exists."
+  },
+  {
+   "id": "DE2",
+   "approach": "CPU static recompilation as the execution path",
+   "why": "The author of the most complete recompiler measured it and chose native execution: exceptions, TLS, fibers, callbacks, coverage, build size and speed all favour native. The title has no self-modifying code and no syscalls. Another project dropped an earlier plan to lift all guest code.",
+   "evidence": [
+    {
+     "slug": "Kajcsi/G6Recomp",
+     "ref": "docs/execution-model.md:31-41"
+    },
+    {
+     "slug": "daeken/XSXEmu",
+     "ref": "docs/rosetta-teb.md:1162-1193"
+    }
+   ],
+   "revisit_if": "An ARM64 or other non-x86 host becomes a target, or store instrumentation (D9) needs the recompiler as a library."
+  },
+  {
+   "id": "DE3",
+   "approach": "Uniformly finer write-tracking pages than 64 KiB",
+   "why": "The check cost exceeded the copies saved, in two separate forks.",
+   "evidence": [
+    {
+     "slug": "Marvisak/VIctory",
+     "ref": "watch.rs:41-43"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "ref": "watch.rs:30-33"
+    }
+   ],
+   "revisit_if": "Check cost drops by an order of magnitude (hardware or GPU-side dirty bits, D2), or granularity is chosen per region (D6)."
+  },
+  {
+   "id": "DE4",
+   "approach": "Zero-copy of read-heavy data on discrete GPUs",
+   "why": "Every GPU read crosses PCIe uncached. Measured slowdowns: 164 ms versus 45 ms per draw (AnyPS5), 26-1,100x (AnyBox), about 20x (Holy), 25-280x for first reads (five-star-recomp), 8-22x on NVIDIA (xcl), about 50x for GPU-heavy passes on sysmem buffers (OpenCommunityEdition/OpenScarlett), about 10x slower than the copy model in the same title (TuxBox).",
+   "evidence": [
+    {
+     "slug": "boykopovar/AnyPS5",
+     "ref": "docs/dev/ARCHITECTURE.md:165"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "ref": "README.md:452"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "ref": "docs/PLATFORM_NOTES.md:576-590"
+    },
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "ref": "docs/physical-memory.md:191-201"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "ref": "uma_driver.rs:1-10"
+    },
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "ref": "pc_backend.cpp:3996-4010"
+    },
+    {
+     "slug": "brcly/TuxBox",
+     "ref": "report section 5"
+    }
+   ],
+   "revisit_if": "The host has a unified pool with cached GPU access (see D1) or a working VRAM home for GPU-owned pages (D4) exists."
+  },
+  {
+   "id": "DE5",
+   "approach": "Zero-copy in-place heaps as the default memory model on Windows discrete GPUs",
+   "why": "Opening a heap locks pages (the title's own free and protect calls fail), sections reserved rather than committed are refused, tile mappings into such a heap remove the device, and the owners left it off by default after finding no gain or a black image.",
+   "evidence": [
+    {
+     "slug": "3cvil/M1LK",
+     "ref": "README.md:239; inplace.rs:13-36"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "ref": "docs/RUNTIMES.md; inplace.rs:89"
+    },
+    {
+     "slug": "voidopcode/vilocity",
+     "ref": "inplace.rs:13-41"
+    },
+    {
+     "slug": "PastiiJay/klbf-lab",
+     "ref": "inplace.rs:77-81"
+    }
+   ],
+   "revisit_if": "Host stack removes the import rules (pinning, commit-only, 4 GiB cap) or the target is UMA."
+  },
+  {
+   "id": "DE6",
+   "approach": "BAR-homed graphics memory (heap in BAR read by the GPU)",
+   "why": "The device hangs at the first GPU copy into the heap; the vendor crash dump names an untranslatable front-end write. The experiment is parked. ReBAR windows for write-combined data the CPU never reads are a different, working use (D5).",
+   "evidence": [
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "ref": "docs/physical-memory.md:361-380"
+    }
+   ],
+   "revisit_if": "A driver or firmware update fixes the hang, or the cause is found in the translated copy."
+  },
+  {
+   "id": "DE7",
+   "approach": "Parsing PM4 / command-processor packets for this title",
+   "why": "Unneeded: every project that runs the D3D12.X path sets the ring put limit to zero so packets arrive as method calls. Parsing is only required on PS5.",
+   "evidence": [
+    {
+     "slug": "Marvisak/VIctory",
+     "ref": "UNIFIED section 4, Command path"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "ref": "packet worker and committer (PS5 AGC path)"
+    }
+   ],
+   "revisit_if": "The put-limit mechanism stops working after a title update, or a non-D3D12.X path is targeted."
+  },
+  {
+   "id": "DE8",
+   "approach": "Running RDNA ISA natively through the Windows driver",
+   "why": "Measured and judged not worth it by the authors of the fork that tried.",
+   "evidence": [
+    {
+     "slug": "Belobug/VIctory-Belobug-AMD",
+     "ref": "docs/findings.md 'Measured and not worth it'"
+    }
+   ],
+   "revisit_if": "A vendor exposes an official path for GFX10 code."
+  },
+  {
+   "id": "DE9",
+   "approach": "Caching page pulls in a copy-per-use design",
+   "why": "No repeats: 0 of 8,186 pulls were repeated in an A/B run, so a cache cannot help.",
+   "evidence": [
+    {
+     "slug": "luizwidmer/palmetto",
+     "ref": "docs/title_memory_model.md:46-75"
+    }
+   ],
+   "revisit_if": "A change signal (write-watch, D2) makes repeats observable."
+  },
+  {
+   "id": "DE10",
+   "approach": "Host-memory import via Wine/Linux sections on amdgpu",
+   "why": "amdgpu only imports private anonymous memory through external_memory_host; Wine sections are unsealed memfds, so the import fails.",
+   "evidence": [
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "ref": "scarlett_unix.h header comment"
+    }
+   ],
+   "revisit_if": "Kernel or Mesa support for imported section memory lands."
+  },
+  {
+   "id": "DE11",
+   "approach": "OpenExistingHeapFromFileMapping for physical-page sections",
+   "why": "Driver leak: 200 GB committed; the project imported the mapped view instead.",
+   "evidence": [
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "ref": "pc_backend.cpp:3608-3638"
+    }
+   ],
+   "revisit_if": "Driver fix confirmed on target vendors."
+  },
+  {
+   "id": "DE12",
+   "approach": "WriteProcessMemory for copy-back",
+   "why": "Cost 1.2-1.9 s a frame; replaced by NtWriteVirtualMemory.",
+   "evidence": [
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "ref": "host.rs:10758-10766"
+    }
+   ],
+   "revisit_if": "Never; an API-level finding."
+  },
+  {
+   "id": "DE13",
+   "approach": "Lock removal via structured-raw descriptor mode",
+   "why": "Dropped one fork from 21 fps to 6 fps; left off.",
+   "evidence": [
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "ref": "descriptor/host.rs:1515-1530; docs/findings-rtx4090.md"
+    }
+   ],
+   "revisit_if": "Root cause of the slowdown is understood."
+  },
+  {
+   "id": "DE14",
+   "approach": "VirtualQuery per copy or per subresource to validate ranges",
+   "why": "About 2 ms per copy in big pools (replaced by ReadProcessMemory), 15.4 M unreadable skips (~3,600 a frame) in another, and ~40 ms a call on a 4 GiB window.",
+   "evidence": [
+    {
+     "slug": "Marvisak/VIctory",
+     "ref": "host.rs:2468-2550"
+    },
+    {
+     "slug": "drycheetah84/TomBox",
+     "ref": "upload.rs:74-91"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "ref": "uma.rs:538"
+    }
+   ],
+   "revisit_if": "A cheap range-validity oracle (own allocator records) is not available."
+  },
+  {
+   "id": "DE15",
+   "approach": "FXC fallback for large compute shaders",
+   "why": "Took minutes per shader; DXC is already slow.",
+   "evidence": [
+    {
+     "slug": "drycheetah84/TomBox",
+     "ref": "docs/TECHNICAL_DEBT.md:200"
+    }
+   ],
+   "revisit_if": "Never for this title."
+  },
+  {
+   "id": "DE16",
+   "approach": "Forwarding D3D12 1:1 with no coherence layer (PC-shaped-engine design)",
+   "why": "Works for PC-shaped titles (reported 100+ fps on two small ones, unverified) but the title relies on raw pointers, raw descriptors and CPU-visible GPU memory, which would read garbage or remove the device.",
+   "evidence": [
+    {
+     "slug": "Freminet/ScarlettX",
+     "ref": "d3d12_xs_shim.cpp:1188-1194"
+    },
+    {
+     "slug": "drycheetah84/TomBox",
+     "ref": "report section 6.3 item 2"
+    }
+   ],
+   "revisit_if": "A title with a PC-like memory model is the target."
+  },
+  {
+   "id": "DE17",
+   "approach": "Blocking the render thread on GPU completion in signal calls",
+   "why": "About 27% of the render thread blocked for up to 50 ms; turned off by default.",
+   "evidence": [
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "ref": "d3d12_xs.cpp:2245-2255"
+    }
+   ],
+   "revisit_if": "Completion events replace polling."
+  }
+ ]
+}

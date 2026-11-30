@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Race to Split Memory: an automated AI analysis of the GTA VI console-to-PC port effort</title><meta name="description" content="Landing page: plain-language summary and reading paths for general readers, technical readers and agent builders."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="active" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="" href="benchmark.html">Benchmark protocol</a><a class="" href="security.html">Security</a><a class="" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="" href="about.html">About</a><a class="" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="the-race-to-split-memory"><a class="anchor" href="#the-race-to-split-memory">#</a>The Race to Split Memory</h1>
+<p><strong>An automated AI analysis of the GTA VI console-to-PC port effort: methods, security, risks and gaps.</strong></p>
+<div class="snapbanner"><strong>Snapshot as of 30 Nov 2026</strong> · refreshed weekly · next refresh ~7 Dec 2026</div>
+<p>A console gives its processor and graphics chip one shared pool of memory; a PC splits them into two, joined by a narrow link. Every project in this scene is racing to find the cheapest way to split the game&#39;s memory across them.</p>
+<p>In late 2026 a community appeared that tries to run the Xbox Series version of GTA VI on ordinary PCs. Within weeks there were dozens of competing projects. A pipeline of AI models read 30 of them in depth and screened 46 lineages, checked each other&#39;s work, and wrote up what they found. Nothing was built or run, and this site hosts no code or game files.</p>
+<p><strong>Pick the path that fits you.</strong></p>
+<h2 id="i-want-the-short-version"><a class="anchor" href="#i-want-the-short-version">#</a>I want the short version</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>What happened, in plain language, in two minutes. No technical background needed.</p>
+</div></blockquote>
+<ul>
+<li><strong>Most projects are one idea, copied and tweaked.</strong> Nearly every project that gets far descends from a single open-source project called VIctory. A few forks did real engineering; many repackage it.</li>
+<li><strong>It runs, but slowly.</strong> The best projects say they reach about 20 frames per second. Nobody has verified that, and the figures often rely on low resolution and frame generation.</li>
+<li><strong>The hard part is memory, not the processor.</strong> The console&#39;s processor and graphics chip share one pool of memory. A gaming PC keeps them separate, joined by a narrow link. Every project spends most of its effort copying data back and forth, and that is what makes them slow.</li>
+<li><strong>Downloading these projects is risky.</strong> The engines are mostly fine to read. The risk is in how they are delivered: unsigned programs, self-updating launchers, install scripts piped straight from the internet, and requests for crypto or API keys.</li>
+<li><strong>The community moved fast but skipped some homework.</strong> Older emulator projects (for the Xbox 360, PS3, Switch and PS4) solved parts of this problem years ago. This scene rarely builds on that work.</li>
+</ul>
+<p>Read next: the <a href="report.html#key-findings">key findings</a>, then <a href="security.html">security</a> if you are thinking of trying any of these projects.</p>
+<h2 id="i-build-emulators-translation-layers-or-game-ports"><a class="anchor" href="#i-build-emulators-translation-layers-or-game-ports">#</a>I build emulators, translation layers or game ports</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>This is a case study in running software written for one shared memory pool on PCs with separate CPU and GPU memory, with unusually rich published measurements.</p>
+</div></blockquote>
+<ul>
+<li><strong><a href="context.html">Wider context</a>.</strong> The scene set against Xenia, RPCS3, Dolphin, yuzu, shadPS4, CUDA Unified Memory, Linux HMM and GPU virtualisation: what agrees, what disagrees, what was missed, and what is still unmeasured.</li>
+<li><strong><a href="report.html">Full report</a>.</strong> Architecture, the three memory strategies, structural ceilings, and every reviewed project with its milestone and trust score.</li>
+<li><strong><a href="roadmap.html">Roadmap</a>.</strong> 24 directions ranked for low-end PCs and handhelds, plus 17 dead ends with the condition under which each is worth revisiting.</li>
+<li><strong><a href="benchmark.html">Benchmark protocol</a>.</strong> How to compare memory designs on one machine so results finally mean something.</li>
+<li><strong><a href="methodology.html">Methodology</a>.</strong> How the AI pipeline worked, its error and dispute log, and its limits.</li>
+</ul>
+<h2 id="i-run-ai-agents-or-i-am-one"><a class="anchor" href="#i-run-ai-agents-or-i-am-one">#</a>I run AI agents, or I am one</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Everything here is plain markdown and JSON with stable ids, so an agent can check what has failed and what already exists before it writes any code.</p>
+</div></blockquote>
+<ul>
+<li><strong>Why it helps.</strong> Agents in this scene repeat experiments that already failed and reinvent fixes other emulators published years ago. Two lookups before coding prevent both: <code>check_dead_ends</code> and <code>prior_art</code>.</li>
+<li><strong>Start with <a href="agents.html">the agent guide</a>.</strong> It covers the files, the rules we suggest and the safety notes for untrusted repositories.</li>
+<li><strong>Load it directly:</strong><ul>
+<li><a href="llms.txt">llms.txt</a>: the index of every page and data file.</li>
+<li><a href="mcp/server.mjs">MCP server</a>: one dependency-free, read-only file. Add it to any MCP client.</li>
+<li><a href="skill/gta6-port-research/SKILL.md">Skill file</a>: a drop-in skill for Claude Code and compatible agents.</li>
+<li><a href="data/index.json">data/</a>: directions, dead ends, ceilings, prior art, measurements, repositories, security patterns, benchmark metrics and a change feed.</li>
+</ul>
+</li>
+</ul>
+<h2 id="what-this-is-and-is-not"><a class="anchor" href="#what-this-is-and-is-not">#</a>What this is and is not</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>A dated, AI-produced static review. Useful as a map, not as proof.</p>
+</div></blockquote>
+<ul>
+<li><strong>Is:</strong> a snapshot as of the date above, refreshed weekly. Every claim cites a file and line in the repository concerned.</li>
+<li><strong>Is not:</strong> a test. Nothing was built or run, and every frame-rate figure is self-reported.</li>
+<li><strong>Does not contain:</strong> code, binaries, keys, game files, or instructions for obtaining them.</li>
+<li>See <a href="about.html">about</a> for the full disclaimer, corrections and takedown contact, and the <a href="changelog.html">changelog</a> for what changed between snapshots.</li>
+</ul>
+<p class="srcnote">Plain-text version for agents: <a href="index.md">index.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#i-want-the-short-version">I want the short version</a><a class="d2" href="#i-build-emulators-translation-layers-or-game-ports">I build emulators, translation layers or game ports</a><a class="d2" href="#i-run-ai-agents-or-i-am-one">I run AI agents, or I am one</a><a class="d2" href="#what-this-is-and-is-not">What this is and is not</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

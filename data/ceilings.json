@@ -1,0 +1,338 @@
+{
+ "schema_version": 1,
+ "snapshot": "2026-11-30",
+ "generated": "2026-12-01",
+ "items": [
+  {
+   "id": "C1",
+   "name": "Write discovery has a per-page floor",
+   "kind": "structural",
+   "summary": "The title writes GPU-visible memory with ordinary stores. A host layer learns of them only through a trap (guard fault) or a kernel scan (write-watch, soft-dirty, userfaultfd), each costing microseconds per page or call; 64 KiB granularity multiplies bytes moved by write sparsity, and finer granularity raises the check cost.",
+   "evidence": [
+    "M01",
+    "M04",
+    "M05",
+    "M06",
+    "M07",
+    "M08",
+    "M23"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "3cvil/M1LK",
+    "trustno1-coder/VIctory-NVIDIA",
+    "ZigZagBoi1/ScarlettPort",
+    "xcl-dev/xcl"
+   ]
+  },
+  {
+   "id": "C2",
+   "name": "Every shared byte crosses the bus",
+   "kind": "structural",
+   "summary": "Copies in sysmem or in-place imports make shaders pay PCIe; copies in VRAM make the refresh and copy-back pay PCIe. Placement only chooses the payer.",
+   "evidence": [
+    "M12",
+    "M16",
+    "M17"
+   ],
+   "who_hit_it": [
+    "TaynanGT/Vice-Tay",
+    "boykopovar/AnyPS5",
+    "Dark3581/AnyBox"
+   ]
+  },
+  {
+   "id": "C3",
+   "name": "GPU-to-CPU visibility costs a submission round trip",
+   "kind": "structural",
+   "summary": "A CPU read of GPU output that is one coherent load on the console costs fence completion + fetch + merge on PC. Titles that read GPU results in the same frame put it on the critical path; overlap hides it only where the title tolerates latency.",
+   "evidence": [
+    "M09",
+    "M14"
+   ],
+   "who_hit_it": [
+    "ZigZagBoi1/ScarlettPort",
+    "trustno1-coder/VIctory-NVIDIA"
+   ]
+  },
+  {
+   "id": "C4",
+   "name": "Pointer-chasing shaders need software address translation",
+   "kind": "structural",
+   "summary": "Host GPUs cannot map arbitrary process VA at console addresses, so raw 40-bit pointers pay a page-table walk or a sparse flat view; pages not mapped when touched are lost accesses for that frame. This is why the title's own BVH/RT path is off or emulated in every fork.",
+   "evidence": [
+    "M17",
+    "M21"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "mewiof/Holy-Interoperability",
+    "ThatRecompDev/five-star-recomp",
+    "Dark3581/AnyBox"
+   ]
+  },
+  {
+   "id": "C5",
+   "name": "Descriptors and tiled textures live in title memory",
+   "kind": "structural",
+   "summary": "Raw descriptor words must be mirrored into opaque host heaps (Vice-Tay: ~470k slots, 13 ms per frame); tiled textures must be converted on every change. Both can move to the GPU but not disappear.",
+   "evidence": [
+    "M03",
+    "M24",
+    "M25",
+    "M30"
+   ],
+   "who_hit_it": [
+    "TaynanGT/Vice-Tay",
+    "luizwidmer/palmetto",
+    "Steinkoloss/port-of-the-americas"
+   ]
+  },
+  {
+   "id": "C6",
+   "name": "Memory duplication",
+   "kind": "structural",
+   "summary": "Title memory + host copy + VRAM twin: 24-46 GB of RAM in the leading forks.",
+   "evidence": [
+    "M12",
+    "M32"
+   ],
+   "who_hit_it": [
+    "TaynanGT/Vice-Tay",
+    "Belobug/VIctory-Belobug-AMD",
+    "brcly/TuxBox"
+   ]
+  },
+  {
+   "id": "C7",
+   "name": "Wave64 on 32-lane hardware",
+   "kind": "structural",
+   "summary": "NVIDIA and Intel GPUs pay a permanent ALU and occupancy tax emulating wave64 console shaders; AMD hosts can run wave64 natively.",
+   "evidence": [
+    "M31"
+   ],
+   "who_hit_it": [
+    "ethan00013/keylime",
+    "OpenCommunityEdition/OpenScarlett",
+    "xcl-dev/xcl",
+    "luizwidmer/palmetto"
+   ]
+  },
+  {
+   "id": "C8",
+   "name": "The uncached-read tax of in-place import",
+   "kind": "structural",
+   "summary": "Three independent measurements (Holy about 20x, five-star 25-280x, XCL 8-22x on NVIDIA) show imported host memory is uncached for the GPU. It bites exactly where zero-copy should win, so a design either accepts it or needs VRAM copies, which bring back write discovery.",
+   "evidence": [
+    "M16",
+    "M17",
+    "M20",
+    "M21",
+    "M22"
+   ],
+   "who_hit_it": [
+    "mewiof/Holy-Interoperability",
+    "ThatRecompDev/five-star-recomp",
+    "xcl-dev/xcl",
+    "Dark3581/AnyBox"
+   ]
+  },
+  {
+   "id": "C9",
+   "name": "Import rules of the host stack",
+   "kind": "structural",
+   "summary": "Heaps only over committed, 64 KiB-aligned, single-protection memory; at most 4 GiB (D3D12 heap) or 1 GiB (section window) at a time; pinned pages that block VirtualFree/VirtualProtect and refuse tile mappings; a non-local budget of about half of RAM. 16 GB hosts cannot cover a 6 GB stream pool and a 2 GB graphics heap in place.",
+   "evidence": [
+    "M19",
+    "M26",
+    "M28"
+   ],
+   "who_hit_it": [
+    "3cvil/M1LK",
+    "mewiof/Holy-Interoperability",
+    "ThatRecompDev/five-star-recomp",
+    "Steinkoloss/port-of-the-americas"
+   ]
+  },
+  {
+   "id": "C10",
+   "name": "Address-space caps in layer-owned designs",
+   "kind": "structural",
+   "summary": "palmetto's 32-bit VAs in a <= 4 GiB arena, XCL's at most 16 windows, port-of-the-americas' 256 GiB window with descriptor tables below 4 GiB. Memory outside the window reads zero.",
+   "evidence": [
+    "M25",
+    "M27"
+   ],
+   "who_hit_it": [
+    "luizwidmer/palmetto",
+    "xcl-dev/xcl",
+    "Steinkoloss/port-of-the-americas"
+   ]
+  },
+  {
+   "id": "F1",
+   "name": "Synchronous per-submission waits and the single global submission lock",
+   "kind": "fixable",
+   "summary": "Relay/flights done in Vice-Tay, VIctory-NVIDIA, ScarlettPort and by construction in Holy, OpenScarlett CE, five-star, XCL, palmetto and port-of-the-americas; still synchronous in klbf main, M1LK and g6shim; omonkeyz overlaps the CPU but stalls the GPU queue behind a copy-back fence.",
+   "evidence": [
+    "M12",
+    "M14"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "PastiiJay/klbf-lab",
+    "3cvil/M1LK",
+    "gookie-dev/g6shim"
+   ]
+  },
+  {
+   "id": "F2",
+   "name": "Guard faults on write-watchable memory",
+   "kind": "fixable",
+   "summary": "Done: GetWriteWatch replaces guard faults where the memory allows it.",
+   "evidence": [
+    "M01",
+    "M04"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "TaynanGT/Vice-Tay"
+   ]
+  },
+  {
+   "id": "F3",
+   "name": "Whole copy of untracked memory; never-freed 4 MiB windows",
+   "kind": "fixable",
+   "summary": "Largely done; g6shim evicts the windows.",
+   "evidence": [
+    "M02"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "gookie-dev/g6shim"
+   ]
+  },
+  {
+   "id": "F4",
+   "name": "CPU snapshot/compare for copy-back",
+   "kind": "fixable",
+   "summary": "Done as a GPU hash compare (CARD_COMPARE); exact shader-side dirty masks are not done.",
+   "evidence": [
+    "M10",
+    "M11"
+   ],
+   "who_hit_it": [
+    "TaynanGT/Vice-Tay",
+    "trustno1-coder/VIctory-NVIDIA",
+    "3cvil/M1LK"
+   ]
+  },
+  {
+   "id": "F5",
+   "name": "Whole-texture CPU re-detile",
+   "kind": "fixable",
+   "summary": "GPU detile exists in several forks but is off or buggy.",
+   "evidence": [
+    "M03",
+    "M30"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "LooperSalty/AnyXboxX"
+   ]
+  },
+  {
+   "id": "F6",
+   "name": "One host queue for all title queues; CPU-mediated memory waits",
+   "kind": "fixable",
+   "summary": "Most projects serialise on one host queue; five-star uses several.",
+   "evidence": [],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "ThatRecompDev/five-star-recomp"
+   ]
+  },
+  {
+   "id": "F7",
+   "name": "First-use PSO stalls",
+   "kind": "fixable",
+   "summary": "Partly done: AOT prebuild in root, keylime precompile of 26.5k shaders, warm caches, replayed pipelines, journals (five-star: ~3,850 pipelines, 35 minutes to warm).",
+   "evidence": [
+    "M31"
+   ],
+   "who_hit_it": [
+    "Marvisak/VIctory",
+    "ethan00013/keylime",
+    "ThatRecompDev/five-star-recomp"
+   ]
+  },
+  {
+   "id": "F8",
+   "name": "Single-threaded list translation",
+   "kind": "fixable",
+   "summary": "Done: thin recording on worker threads.",
+   "evidence": [],
+   "who_hit_it": [
+    "TaynanGT/Vice-Tay",
+    "Belobug/VIctory-Belobug-AMD"
+   ]
+  },
+  {
+   "id": "F9",
+   "name": "64 KiB copy-back amplification",
+   "kind": "fixable",
+   "summary": "Sub-piece fetch proposed, not done; XCL's 64-byte chunk uploads show the CPU-to-GPU direction at fine grain.",
+   "evidence": [
+    "M09"
+   ],
+   "who_hit_it": [
+    "ZigZagBoi1/ScarlettPort",
+    "xcl-dev/xcl"
+   ]
+  },
+  {
+   "id": "F10",
+   "name": "Translator-side write marks",
+   "kind": "fixable",
+   "summary": "Named as the missing piece by five-star-recomp (VRAM homes for zero-copy pages) and by VIctory-family lists of shader-written dirty masks; not done by anyone.",
+   "evidence": [
+    "M09",
+    "M21"
+   ],
+   "who_hit_it": [
+    "ThatRecompDev/five-star-recomp"
+   ]
+  },
+  {
+   "id": "F11",
+   "name": "CPU texture detile and per-pump budgets",
+   "kind": "fixable",
+   "summary": "GPU compute detile named as remaining work by Holy, five-star, OpenScarlett CE, omonkeyz and XCL; not done.",
+   "evidence": [
+    "M30"
+   ],
+   "who_hit_it": [
+    "mewiof/Holy-Interoperability",
+    "ThatRecompDev/five-star-recomp",
+    "OpenCommunityEdition/OpenScarlett",
+    "omonkeyz/xbox-emulator",
+    "xcl-dev/xcl"
+   ]
+  },
+  {
+   "id": "F12",
+   "name": "Descriptor-heap reconcile by full scan instead of write-watch",
+   "kind": "fixable",
+   "summary": "palmetto readied write-watch but it is off; port-of-the-americas, five-star and omonkeyz scan per submit.",
+   "evidence": [
+    "M24"
+   ],
+   "who_hit_it": [
+    "luizwidmer/palmetto",
+    "Steinkoloss/port-of-the-americas",
+    "ThatRecompDev/five-star-recomp",
+    "omonkeyz/xbox-emulator"
+   ]
+  }
+ ]
+}

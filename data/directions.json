@@ -1,0 +1,1029 @@
+{
+ "schema_version": 1,
+ "snapshot": "2026-11-30",
+ "generated": "2026-12-01",
+ "items": [
+  {
+   "id": "D13",
+   "title": "Paging-aware commit budgeting: size every copy, twin and window from measured free RAM",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C6",
+    "C9"
+   ],
+   "problem": "On a 16 GB host the leading designs commit more than physical RAM, so Windows pages and frame time collapses before any bus limit matters. One review attributes much of a 0.5 to 2.8 fps step on an 8 GB / 16 GB laptop to removing overcommit rather than to a new copy protocol (self-reported, attribution uncertain). Today the budgeting is ad hoc: launcher presets, a 'close everything and add a pagefile' note, and one auto-selected 8 GiB profile.",
+   "prior_work": [
+    {
+     "slug": "3cvil/M1LK",
+     "what": "Peak commit 15.8-17.8 GB on a 16 GB laptop with free RAM near zero; lazy commit of never-touched buffers tried (README.md:53; shadow.rs:109-143)",
+     "result": "Trimmed RAM only; paging remained the first-order cost (self-reported)"
+    },
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "what": "23.5-27.4 GB working set; README notes paging collapses frame rate (docs/measurements.md:113-119)",
+     "result": "Shows the leading fork cannot run unmodified on 16 GB"
+    },
+    {
+     "slug": "californiaAlmonds/OpenScarlett",
+     "what": "Auto-selects an 8 GiB title budget on hosts with 18 GiB RAM or less (kernelx_shim.cpp:219-225)",
+     "result": "Implemented; no fps data"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Watchdog plus a 22 GB memory cap after one run took the desktop session down (tools/watchdog.sh:15-17)",
+     "result": "Crash containment, not a budget"
+    },
+    {
+     "slug": "brcly/TuxBox",
+     "what": "Refuses to create swap silently; VRAM-reserve spill to sysmem and resident-PSO eviction (placement/residency.rs:1-10)",
+     "result": "Partial mitigations for 17.7 GB commit"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "Heap blocks shrunk to cut commit charge 7.5 to 2.1 GiB; host RAM reported to the title capped at 16/10 GiB (PLATFORM_NOTES.md)",
+     "result": "Works as a footprint lever"
+    }
+   ],
+   "why_it_might_fail": "The title's own reservations are commit-charged whatever the layer does (two 24 GiB ranges and single ~6 GiB requests are reported), so the floor may already exceed a 16 GB budget. Trimming copies moves cost onto the bus or CPU. Budgets read at start can go stale when the desktop or other apps grow.",
+   "next_experiment": "On a 16 GB machine (or a host limited to 16 GB), record commit, working set and page-in rate over one fixed replay of the walking scene. Add a start-up budget = physical RAM minus measured OS/desktop baseline and let the layer pick twin sizes, shadow retention, window eviction and texture mip drops to stay under it. Compare against the unconstrained build with the same replay.",
+   "success_criterion": "Peak commit stays under ~90% of physical RAM with page-in rate near zero for a 5-minute replay, and median walking frame time is at least 2x better than the same build left to overcommit; or the build declines features with a clear message instead of thrashing.",
+   "effort": "S",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D12",
+   "title": "RAM de-duplication: drop the third copy and trim allocator over-reservation",
+   "tier": "low-end",
+   "status": "shallow",
+   "ceilings": [
+    "C6"
+   ],
+   "problem": "Title memory plus a host-side copy plus a VRAM twin means the same GPU-visible bytes can be resident three times; leaders report 23.5-46 GB. A 16 GB machine needs the leader footprint roughly halved. Several concrete savings are named but unbuilt.",
+   "prior_work": [
+    {
+     "slug": "omonkeyz/xbox-emulator",
+     "what": "Shadow path holds title + byte snapshot + L0 shadow; proposes a dirty bitmap in place of the snapshot (title_shadow.rs:14-17,66-69)",
+     "result": "Untried; would drop one of three copies"
+    },
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "what": "View-shape key fix cut a leak from 52 GB to 27 GB over 70 minutes (docs/findings-rtx4090.md:7-32)",
+     "result": "Shows view-cache leaks are a RAM risk on 16 GB"
+    },
+    {
+     "slug": "Belobug/VIctory-Belobug-AMD",
+     "what": "30-46 GB private commit: list allocators 9 GB, windows 7, uploads 4 (README.md:37)",
+     "result": "Allocator reduction listed as open work (residency.rs)"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Card-copied buffer committed three times (592 MB on card plus 5.7 GB in PC memory in one case); allocator trimming enforced only in launchers (docs/unified-memory-audit.md:227-229)",
+     "result": "Audited, not fixed in the engine"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "Up path costs two CPU copies plus one PCIe transfer per dirty byte (host/send.rs)",
+     "result": "Single-copy path proposed, not done"
+    },
+    {
+     "slug": "gookie-dev/g6shim",
+     "what": "Never-freed 4 MiB windows evicted (shadow.cpp:26,83-109)",
+     "result": "Partial; unwatched memory still copied whole"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Duplicate texture residency (pool page plus VkImage) and unbinding dead RT/DS backing estimated at 4-5 GiB with demand pinning (docs/ram_plan.md section 4)",
+     "result": "Estimate only"
+    }
+   ],
+   "why_it_might_fail": "Every copy removed adds CPU or bus work elsewhere: a dirty bitmap needs reliable write discovery, and dropping a twin removes the cheap compare. Some duplicates (host textures versus device-tiled textures) cannot be merged on hosts whose tiling differs from the console.",
+   "next_experiment": "Inventory resident bytes by owner (title pages, host shadow, snapshot, VRAM twin, descriptor mirrors, view caches, allocators, upload rings) in one replay on a 16 GB machine. Implement the two cheapest cuts the inventory supports (candidates: dirty bitmap in place of byte snapshot, release of never-freed windows, bounded view caches) and re-measure commit and frame time.",
+   "success_criterion": "At least 5 GB less commit in the same scene with frame time within 10% of the baseline, and a published per-owner breakdown that other forks can reuse.",
+   "effort": "M",
+   "depends_on": [
+    "D13"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D11",
+   "title": "Controlled same-title, same-hardware benchmark on a low-end profile (8 GB VRAM, 16 GB RAM, PCIe 4.0 x8)",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C1",
+    "C2",
+    "C3",
+    "C8"
+   ],
+   "problem": "Every number in the scene is self-reported on different cards, scenes and settings, and almost none comes from an 8 GB / 16 GB / x8 machine. The designs that look best on paper (zero-copy, asynchronous) are the ones with the worst uncached-read tax, and nobody has run them head to head. Without this, directions 2-5 are ranked on inference.",
+   "prior_work": [
+    {
+     "slug": "vitutu1/victory-perf",
+     "what": "Ships capture/replay tooling and a settle-point model (host.rs:2061-2105)",
+     "result": "Replay exists; no A/B of render scale vs coherence"
+    },
+    {
+     "slug": "PastiiJay/klbf-lab",
+     "what": "Community benchmark JSON format with a checker tool (KLBF-Bench-BM-v1)",
+     "result": "A shared result format already exists"
+    },
+    {
+     "slug": "Belobug/VIctory-Belobug-AMD",
+     "what": "Frame record/replay of about 14k lines in the lineage (replay/*)",
+     "result": "Tooling only"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "XCL_LOOK_STATS counters exist but no committed shares of frame (HANDOFF)",
+     "result": "Attribution missing"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "RTX 3060 + 6-core CPU: 3.4 fps measured, 7-8 claimed, 9.1 tester average",
+     "result": "Closest data point to the reference machine; inconsistent"
+    }
+   ],
+   "why_it_might_fail": "Static review cannot do it. Running these builds carries legal and security risk and must happen in an isolated environment by someone who accepts it. Replay tooling may be build-locked.",
+   "next_experiment": "Pick one recorded replay and one build per memory family (VRAM twins, sparse windows, zero-copy import, arena). Run each on an 8 GB / 16 GB / PCIe 4.0 x8 machine, then repeat with the link forced to x4 or Gen3 if firmware allows. Log frame time split (prep, up, GPU, back), bytes per frame in each direction, commit and page-in rate.",
+   "success_criterion": "One table with identical scene, settings and hardware for at least three families, including the link-width sensitivity, published with raw logs.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D19",
+   "title": "VRAM-budget-aware placement with graceful degradation (twins, textures, frame-generation reserve)",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C2",
+    "C6"
+   ],
+   "problem": "Where buffer copies live decides the PCIe bill: on one 12 GB card 512 MiB of VRAM copies gave 3 fps in the heaviest passes and 2048 MiB gave 21-25 fps. An 8 GB card cannot hold twins and textures at that size, and twins can cost up to 2-3x the buffer size. The scene has budget heuristics but no agreed policy for what to drop first.",
+   "prior_work": [
+    {
+     "slug": "fxceless/victory-fork",
+     "what": "512 MiB card copies = 42/32/27 ms heaviest passes (3 fps); 2048 MiB = 0.19-0.41 ms (21-25 fps) on RTX 4070 SUPER (shadow.rs:180-187)",
+     "result": "Measured, large effect"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Card copies capped at 18% of VRAM, 512-2048 MiB on cards up to 12 GB; a refused buffer is never re-asked (shadow.rs:306-329,417)",
+     "result": "Scaling rule exists; no retry"
+    },
+    {
+     "slug": "PastiiJay/klbf-lab",
+     "what": "Card copies for buffers 16-512 MiB while 20% of the VRAM budget stays free; BVH skinning list 50.5 to 4.5 ms (shadow.rs:106-156)",
+     "result": "Works; shared windows (3,552 of 5,400 MB) still cross the bus by default"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "12 GB cards run out of budget once frame generation is on (README.md:486-491)",
+     "result": "Open"
+    },
+    {
+     "slug": "voidopcode/vilocity",
+     "what": "Card copies up to 25% of budget, doubled by before-twins (shadow.rs:180-187)",
+     "result": "Documented"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Texture budget 4.6 GiB then top-mip drop; VK_EXT_pageable_device_local_memory (README.md:340; ConsoleDevice.cpp:1489-1497)",
+     "result": "Fits VRAM; no number"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Levels-on-demand short circuit wastes 2.2-3.0 GB of VRAM (docs/unified-memory-audit.md)",
+     "result": "Fixable, unfixed"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "Texture VRAM copies reach 7.5 GB against 6 GB of title texture memory, released under pressure (PLATFORM_NOTES.md:1155-1162)",
+     "result": "Alone nearly fills an 8 GB card"
+    }
+   ],
+   "why_it_might_fail": "Priorities may differ per scene (compute-pass buffers versus textures), so a static policy could pick wrong. Dropping texture mips changes the picture. Pageable-VRAM overcommit can add its own stalls.",
+   "next_experiment": "Build a ranked placement table for an 8 GB budget: compute-pass buffers first (largest measured effect), then CPU-written constants, then textures with mip drop, with frame generation off by default on 8 GB. Retry refused buffers when budget frees. Run the same replay at 6, 8 and 12 GB budgets by capping the layer.",
+   "success_criterion": "A curve of fps versus VRAM budget with no hard cliff between 6 and 12 GB, and the heaviest passes under 2 ms at the 8 GB setting.",
+   "effort": "M",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D2",
+   "title": "GPU-resident write tracking: translator write marks (dirty bits set by shaders)",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C1",
+    "C2",
+    "C3",
+    "F4",
+    "F9",
+    "F10"
+   ],
+   "problem": "The layer learns of GPU writes by snapshot-and-compare, byte diff or a hash pass over 64 KiB pieces, which costs CPU memory bandwidth and fetches about 6x more bytes than needed. The projects own the shader translator, so each store can set a dirty bit instead. Three projects name this as the missing prerequisite for moving pages to VRAM homes.",
+   "prior_work": [
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "what": "Names translator write marks as required to give zero-copy pages a VRAM home; game marks nearly all memory GPU-writable (docs/physical-memory.md:256-264)",
+     "result": "Untried"
+    },
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "what": "GPU-side dirty mask would remove the largest CPU memory-bandwidth cost (shadow.rs:4094)",
+     "result": "Open work"
+    },
+    {
+     "slug": "vitutu1/victory-perf",
+     "what": "CARD_COMPARE hashes every declared-written 64 KiB piece each submission; masks proposed (memory.rs:50-53)",
+     "result": "Open work"
+    },
+    {
+     "slug": "uiliannn/VItoriaBr",
+     "what": "GPU-side dirty masks listed as untried (memory.rs:44)",
+     "result": "Untried"
+    },
+    {
+     "slug": "brcly/TuxBox",
+     "what": "Per-shader written descriptor slots cut texture readback 939 MiB to ~300 MiB per batch (docs/FOCUS.md:27)",
+     "result": "Works for textures; shows write attribution pays"
+    },
+    {
+     "slug": "voidopcode/vilocity",
+     "what": "Unbounded skinning writers defeat declared-range tracking; dependants waited 25-30 ms of 105 (card_steps.rs:16-24)",
+     "result": "Concrete case for exact marks"
+    }
+   ],
+   "why_it_might_fail": "An atomic OR per store adds ALU and memory traffic on a GPU that is already ALU-bound in some translators. Every store kind must be covered (UAV, raw address, image, indirect). It does nothing for CPU-side write discovery.",
+   "next_experiment": "In one translator, emit a per-4 KiB dirty bit next to stores in a single heavy pass (skinning is the best-documented writer) and use it to replace the hash pass for that pass only. Compare bytes fetched back and frame time.",
+   "success_criterion": "Copy-back bytes within 1.5x of true changed bytes for that pass, hash pass removed for it, frame time not worse.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D16",
+   "title": "Sub-piece copy-back: fetch 4 KiB or smaller units instead of whole 64 KiB pieces",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C1",
+    "C2",
+    "F9"
+   ],
+   "problem": "One changed dword flags a 64 KiB piece, so landing fetched about 98 MB to place about 16 MB per frame (roughly 6x). On a x8 link and a laptop dGPU that amplification is the visible cost: copy-back was 5.2 ms on one desktop card and 57-85 ms on a laptop card in the same audit.",
+   "prior_work": [
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "98 MB fetched to land ~16 MB; landing took 58-60 ms of a 104 ms frame before a landing pool (land.rs:5-12)",
+     "result": "Measured; sub-piece fetch proposed, not built"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "Copy-back 5.2 ms on RTX 5080 versus 57-85 ms on RTX 5070 Ti Laptop; finer tracking units cost more in checks (docs/unified-memory-audit.md:186-195; watch.rs:30-33)",
+     "result": "Platform sensitivity measured"
+    },
+    {
+     "slug": "voidopcode/vilocity",
+     "what": "Landing later about 630 pieces / 40 MB per frame after tuning (host.rs:2421-2430)",
+     "result": "Best sizing figure for a x8 budget"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "Uploads changed 64-byte chunks by hash diff through an async ring (sparse.rs:1-17)",
+     "result": "Shows the CPU-to-GPU direction at fine grain"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "Byte-merge write-back stores only bytes the shader changed and the CPU did not (docs/dev/debt/libSceAgcDriver.md:417,421)",
+     "result": "Works on PS5 titles"
+    }
+   ],
+   "why_it_might_fail": "The previous attempt at uniformly finer pages lost because the checks cost more than the copies saved. Fetching many small pieces raises per-copy overhead, which already dominates over raw bandwidth.",
+   "next_experiment": "Keep 64 KiB tracking but make the GPU compare pass emit a per-4 KiB mask, then fetch only masked 4 KiB runs coalesced into a few copies. Measure bytes and frame time on the heaviest landing scene.",
+   "success_criterion": "Fetched bytes within 2x of landed bytes (from ~6x) with no increase in copy count that offsets the saving.",
+   "effort": "M",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D17",
+   "title": "Multi-threaded submission preparation for 6-8 cores (two-stage submit lane, sharded locks, core-aware pools)",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "F1",
+    "F6",
+    "F8"
+   ],
+   "problem": "The leading forks keep one ordered submission thread that serialises translate, refresh and land (40-48 ms of a 55 ms frame) and use about ten busy cores. A 6-8 core machine also runs the title's own threads. Pool sizes in at least one fork are keyed to 16 and 24 logical CPUs.",
+   "prior_work": [
+    {
+     "slug": "Belobug/VIctory-Belobug-AMD",
+     "what": "Submission thread 40-48 ms; two-stage split is 'what is next' item 1; shared guard lock and sharded journal off by default (docs/findings.md; port_journal.rs)",
+     "result": "Open"
+    },
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "what": "~10 cores busy, 624 CPU-seconds per minute; thin lists replayed on 8+ workers (docs/measurements.md:113-119)",
+     "result": "Core demand above a low-end part"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "One submitting thread binds the frame; card idle 8-9 ms of 28 ms; split called riskiest (docs/unified-memory-audit.md:21-25)",
+     "result": "Open"
+    },
+    {
+     "slug": "LooperSalty/AnyXboxX",
+     "what": "Big pools (12/8/6 threads) credited with 19.6 to 23.8 fps on a 24-thread CPU, one run each (settings.rs:55-60)",
+     "result": "Gain depends on many cores; no 6-8 core preset"
+    },
+    {
+     "slug": "vitutu1/victory-perf",
+     "what": "P-core pinning for GPU-critical threads on hybrid CPUs (affinity.rs:1-8)",
+     "result": "Works on one 8-core X3D"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Linear interval scans in the write-watch journal and chunk walks in descriptor workers audited as fixable (watch.rs)",
+     "result": "Open"
+    }
+   ],
+   "why_it_might_fail": "Parallelising an ordered lane risks correctness (ordering of dependent copies); the owners call the split risky. Fewer cores means thin-list replay and landing compete with the title's threads.",
+   "next_experiment": "Measure CPU-seconds per frame by thread role on a 6-core CPU (title, submit, thin lists, landing, compile). Add a 6-core preset that sizes pools to leave headroom for the title and test enabling the shared-lock and sharded-journal options by default.",
+   "success_criterion": "Median frame time on a 6-core CPU within 25% of the same build on a 12+ core CPU, with total busy cores at or below 7.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D18",
+   "title": "GPU compute detile (and partial-row refresh) to remove per-texture CPU cost",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C5",
+    "F5",
+    "F11"
+   ],
+   "problem": "Tiled textures are re-detiled on the CPU, often whole-texture on any change: up to 430 MB a frame in the root, 19 ms a frame on one submit thread, and a 4 ms per-present budget in another. On 6-8 cores that competes with everything else. Five projects name GPU detile as remaining work.",
+   "prior_work": [
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "GPU compute detile in use for PS5 surfaces (TextureDetile.comp)",
+     "result": "Works on a different console format"
+    },
+    {
+     "slug": "3cvil/M1LK",
+     "what": "GPU detile tried but scrambles one texture layout; CPU detile remains (README.md:239)",
+     "result": "Tried, not adopted"
+    },
+    {
+     "slug": "LooperSalty/AnyXboxX",
+     "what": "GPU detile ported, off by default, never measured (detile.rs:36-39)",
+     "result": "Untested"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "GPU detile and levels-on-demand exist but off or defective (gpudetile.rs)",
+     "result": "Defective"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "GPU compute detile named as remaining work; partial-row refresh finer than the root (texture_upload.h)",
+     "result": "Partial"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Up to 64 MiB detile per submit; 18k streamed mirrors made textures appear layer by layer over minutes (d3d12_xs.cpp:2549-2575)",
+     "result": "Budget limits visible"
+    }
+   ],
+   "why_it_might_fail": "Layouts differ per host GPU generation (RDNA2 console versus newer host tiling), so a detiler must be written and verified per layout. Console swizzle modes are not all covered. VRAM must hold a linear staging copy.",
+   "next_experiment": "Turn on the existing GPU detile in one fork for the layouts it handles, keep CPU detile as the fallback for the scrambled layout, and measure CPU time and texture-pop latency per frame.",
+   "success_criterion": "Texture CPU time under 2 ms per frame on a 6-core CPU with no visual regressions on supported layouts.",
+   "effort": "M",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D3",
+   "title": "Guest-allocator interception to classify allocations (CPU-only, GPU-only, shared, write-combined)",
+   "tier": "low-end",
+   "status": "shallow",
+   "ceilings": [
+    "C1",
+    "C2",
+    "C3",
+    "C6"
+   ],
+   "problem": "Titles state intent through allocation attributes and heap types, but the layers mostly copy everything that might be GPU-visible. Classification would let GPU-only memory live in VRAM with no tracking, write-combined CPU-written data go to ReBAR, and cacheable CPU-read data stay in RAM. It is also the cheapest way to shrink the tracked set on a low-end machine.",
+   "prior_work": [
+    {
+     "slug": "Marvisak/VIctory",
+     "what": "Captures allocation hooks but the note says memory types change nothing here (xmem.rs:1-4)",
+     "result": "Shallow"
+    },
+    {
+     "slug": "3cvil/M1LK",
+     "what": "Write-combined attribute used only to skip copy-back (wc_back.rs:1-12)",
+     "result": "Copy-back 170 ms to ~30 ms; stale-byte artefacts accepted"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "Window split into sparse VRAM and a coherent window by allocation kind",
+     "result": "Partial"
+    },
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "what": "Converts DEFAULT and UPLOAD heap types; Windows 10 dGPU limited to 1 MiB sysmem buffers (pc_backend.cpp:3929-3974)",
+     "result": "Partial"
+    },
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "what": "Suggests classifying so only CPU-owned data stays in system memory (docs/physical-memory.md:191-264)",
+     "result": "Idea"
+    }
+   ],
+   "why_it_might_fail": "The console OS does not enforce the attributes, so the title may CPU-touch GPU-only memory. A fallback (guard the CPU view, migrate on touch) is needed.",
+   "next_experiment": "Log allocation attributes against observed CPU touches for one replay and count how many bytes are GPU-only, write-combined and shared. Decide placement from that table.",
+   "success_criterion": "Share of tracked bytes removed by classification is reported, and misclassification rate (CPU touch of GPU-only) is under 1% of touched pages.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D14",
+   "title": "Series S ('Lockhart') memory profile as the default for 16 GB hosts",
+   "tier": "low-end",
+   "status": "shallow",
+   "ceilings": [
+    "C6",
+    "C9"
+   ],
+   "problem": "The Series S console budget (8 GB for the game, 224 GB/s) is the nearest console analogue to a 16 GB PC. Most forks already run the Series S profile for resolution, but memory budgets and pool sizes mostly stay at Series X sizes. One project selects an 8 GiB title budget automatically on 18 GiB hosts, with no results.",
+   "prior_work": [
+    {
+     "slug": "californiaAlmonds/OpenScarlett",
+     "what": "Lockhart 8 GiB mode auto-selected at 18 GiB RAM or less; VRAM residency manager (kernelx_shim.cpp:219-225,487-491)",
+     "result": "Implemented; no fps data"
+    },
+    {
+     "slug": "3cvil/M1LK",
+     "what": "Series S profile at 720p internal, ~4.5 fps on an 8 GB / 16 GB laptop (README.md:51)",
+     "result": "Self-reported; about a third of draws skipped"
+    },
+    {
+     "slug": "vitutu1/victory-perf",
+     "what": "Larger Series X heap table applied on the Series S profile (hooks.rs:97-122)",
+     "result": "Shows profile mixing"
+    }
+   ],
+   "why_it_might_fail": "The title may allocate more than the Series S budget on PC for pools it expects to stream. Profile changes can break save compatibility or change visible quality. The Series S upscaler shaders reportedly do not translate in one fork.",
+   "next_experiment": "Run the same replay on the Series S profile with every pool and heap table at Series S sizes (not mixed), record commit and VRAM, then compare with the mixed profile.",
+   "success_criterion": "Commit at least 30% lower than the mixed profile with no new missing-geometry reports.",
+   "effort": "M",
+   "depends_on": [
+    "D13",
+    "D12"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D4",
+   "title": "Hybrid placement: zero-copy for CPU-owned data, VRAM for GPU-owned data, with per-page return",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C2",
+    "C3",
+    "C8"
+   ],
+   "problem": "Each project built a piece: promotion of settled GPU-written pages, a VRAM page cache with a write flag per line, sparse VRAM windows plus a small coherent window. None runs by default or has been benchmarked against the others. On x8 links the choice of who pays the bus matters more.",
+   "prior_work": [
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Promotes settled GPU-written pages to ReBAR VRAM; CPU touch drains the queue up to 30 s (TitleAddressSpace.cpp:1382-1404,2417-2541)",
+     "result": "Off by default; author calls it the biggest lever"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "Opt-in VRAM page cache with a GPU write flag per line (page_cache.cpp:24-38)",
+     "result": "Off by default, unvalidated"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "Sparse VRAM windows plus small coherent window; re-homes imported pages on NVIDIA (uma_driver.rs:1-10)",
+     "result": "Claimed ~5 fps world, unverified"
+    },
+    {
+     "slug": "ethan00013/keylime",
+     "what": "VRAM for GPU-only DEFAULT heaps described but not implemented (host.h:7-11)",
+     "result": "Untried"
+    }
+   ],
+   "why_it_might_fail": "Needs D2 or D3 to know which pages the GPU owns. Return storms under fine-grained sharing; the drain-on-touch design stalls the whole queue.",
+   "next_experiment": "Replace the drain with a per-page last-use point (timeline semaphore) in one design and promote only pages that D3 classifies as GPU-only.",
+   "success_criterion": "Return stall under 1 ms median and promoted bytes fit an 8 GB budget.",
+   "effort": "XL",
+   "depends_on": [
+    "D2",
+    "D3",
+    "D19"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D15",
+   "title": "Lazy landing on CPU read fault instead of eager copy-back",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C3",
+    "F9"
+   ],
+   "problem": "Copy-back fetches GPU-written pieces every submission whether or not the CPU will read them. Landing only on a CPU read fault removes the work for the pieces never read, which is most of them. It is named as the only way around under-informed copy-back.",
+   "prior_work": [
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Lazy landing on read fault named as the only way around copy-back amplification; not built (docs/unified-memory-audit.md:33)",
+     "result": "Unbuilt"
+    },
+    {
+     "slug": "omonkeyz/xbox-emulator",
+     "what": "Lazy copy-back on CPU fault proposed to take copy-back off the GPU critical path (6.4)",
+     "result": "Untried"
+    },
+    {
+     "slug": "LooperSalty/AnyXboxX",
+     "what": "Demand readback over a private copy queue ported, off by default, unmeasured (watch/lazy_back.rs:1-4)",
+     "result": "Untested"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Guard CPU views and fault back on touch for promoted pages",
+     "result": "Works but drains the queue"
+    }
+   ],
+   "why_it_might_fail": "Titles that read GPU results in the same frame (ocean maps, BVH sizes, indirect counts) force a stall at the fault, so the saving may be smaller than assumed. Guard faults cost about 5 us each and are serialised.",
+   "next_experiment": "Enable the ported lazy readback option in one fork on a fixed replay, count faults taken per frame and the stall they cause.",
+   "success_criterion": "Net frame time lower with fewer than 100 read-fault stalls per frame.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D20",
+   "title": "Remove the Intel CPU instruction tax by patching hot sites once",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C9"
+   ],
+   "problem": "The title uses Zen 2-only instructions; on Intel hosts each one raises an exception that the layer emulates. Reported costs before caching were 27 s of CPU per 9 s frame, and in one fork the GPU did only 0.2-0.5 s of work in frames of 17-43 s. Caching and one loop stand-in help; other sites are unhandled in some forks.",
+   "prior_work": [
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "A loop of one such instruction patched to a native stand-in on CPUs without it (eh.rs:259-318)",
+     "result": "Removed an exception per loop"
+    },
+    {
+     "slug": "3cvil/M1LK",
+     "what": "Region caching after VEH emulation; six threads spent 25-78% in VirtualQuery (console_insn.rs:18-27)",
+     "result": "Cost reduced, not removed"
+    },
+    {
+     "slug": "ethan00013/keylime",
+     "what": "Full exception round trip per use; in-place patch listed as open (cpu.cpp:57-85)",
+     "result": "Open"
+    },
+    {
+     "slug": "Kajcsi/G6Recomp",
+     "what": "Presents a Zen 2 CPUID view and refuses hosts lacking 22 baseline features (runner.cpp:314-356)",
+     "result": "Instruction handling not written"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "Offline instruction lowering for Intel/AVX-only hosts; runtime-generated code unsupported (docs/user/USAGE.md:130)",
+     "result": "Partial"
+    }
+   ],
+   "why_it_might_fail": "Patching code in place is build-specific and may trip integrity checks; runtime-generated code cannot be patched ahead of time.",
+   "next_experiment": "Count per-frame traps by instruction kind on an Intel host, then replace each hot site once with a native sequence (or cache the decode) and re-count.",
+   "success_criterion": "Traps per frame below 100 and no frames where exception handling exceeds GPU time.",
+   "effort": "S",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D21",
+   "title": "Shader size and compile-time reduction (own DXIL backend, SSA translation, compile budgeting for 6-8 cores)",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C7",
+    "F7"
+   ],
+   "problem": "Several translators output huge code (1-4 MB SPIR-V per shader; ~17x native; 73x for one-lane-per-thread) and compile chains run minutes per shader, one over 13 minutes and 13.5 GB RSS. On a 6-8 core, 16 GB machine compile threads compete for cores and RAM. Cold caches leave the world black or draws skipped.",
+   "prior_work": [
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "what": "Own DXIL backend claimed 5-20x faster than dxc; ~3,850 pipelines take ~35 minutes to warm (docs/wiki/Status.md:41-42)",
+     "result": "Self-reported"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "SPIR-V 5.7 GB vs 330 MB DXIL; one shader 17 s, largest over 13 min (abi_matrix.md 8.32)",
+     "result": "Infeasible on low-end"
+    },
+    {
+     "slug": "ethan00013/keylime",
+     "what": "Output ALU-bound; rewrite to SSA/structured CFG listed as dominant cost (README.md:109)",
+     "result": "Open"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Two 43 MiB modules need about 75 GB to compile and are refused (README.md:745-755)",
+     "result": "Refused"
+    },
+    {
+     "slug": "PastiiJay/klbf-lab",
+     "what": "~7 GB shader cache per translator version (docs/klbf/LAUNCH-OPTIONS.md:431)",
+     "result": "Disk cost"
+    },
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "what": "A 49K-line program takes over 10 minutes in DXC (docs/gpucode.md:161-162)",
+     "result": "Open"
+    }
+   ],
+   "why_it_might_fail": "Smaller code can still be ALU-bound; shader coverage claims conflict between projects (one sweep produced DXIL for 6.9%), so gains may not transfer. Ahead-of-time caches are per driver and per translator version.",
+   "next_experiment": "Pick one translator and report per-shader size, compile time and peak RAM for the 20 largest shaders. Apply one proven reduction (direct DXIL or SSA) and re-measure on a 6-core, 16 GB machine.",
+   "success_criterion": "Largest shader under 30 s and 4 GB peak RSS; cold-cache world not black.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D10",
+   "title": "AOT pipeline caches and full precompile",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "F7"
+   ],
+   "problem": "Pipeline first-use creates stalls and dropped draws (about 84k created versus 2k used in one fork; 80,000 in 21 s in another). Warm caches fix stutter, not the memory ceiling, but on a low-end CPU the compile burst is expensive.",
+   "prior_work": [
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "~84k pipelines created vs ~2k used; AOT prebuild exists",
+     "result": "Mitigated"
+    },
+    {
+     "slug": "voidopcode/vilocity",
+     "what": "4,259-entry starter hash list shipped for warm-up (assets/pipelines-used.txt)",
+     "result": "Works"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Replays recorded pipelines in headless workers to fill the driver cache (abi_matrix.md 8.34)",
+     "result": "Works"
+    },
+    {
+     "slug": "PastiiJay/klbf-lab",
+     "what": "Crash-resume prebuild with a skip list for pipelines that hang one vendor's compiler (prebuild.rs:25-29)",
+     "result": "Works"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "Graphics-pipeline-library fast link plus journal replay on half the hardware threads (docs/dev/ARCHITECTURE.md:144,159)",
+     "result": "Mitigates stalls"
+    }
+   ],
+   "why_it_might_fail": "Cache size (up to 30 GB on disk in one launcher), invalidation on translator changes and driver updates.",
+   "next_experiment": "Measure cold versus warm first-5-minute frame times and cache size per driver on a 6-core CPU; adopt a shared warm list.",
+   "success_criterion": "No dropped draws after warm-up and cache under 5 GB.",
+   "effort": "M",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D5",
+   "title": "D3D12 GPU upload heaps / ReBAR as the home of CPU-written, GPU-read data",
+   "tier": "low-end",
+   "status": "partial",
+   "ceilings": [
+    "C2",
+    "C8"
+   ],
+   "problem": "Resizable BAR lets the CPU write straight into VRAM, a fit for write-combined data the CPU never reads. It needs firmware support and, on Windows 10, the GPU-upload heap is missing. One experiment hung the device.",
+   "prior_work": [
+    {
+     "slug": "3cvil/M1LK",
+     "what": "ReBAR windows, card constants and 2 MB sections credited with part of a 0.5 to 2.8 fps step (shadow.rs:286-306)",
+     "result": "Self-reported; default 0"
+    },
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "what": "GPU-upload heap for DEFAULT buffers on Windows 11 with ReBAR; Windows 10 limited to 1 MiB sysmem buffers (pc_backend.cpp:3929-3961)",
+     "result": "Works with Win11"
+    },
+    {
+     "slug": "ThatRecompDev/five-star-recomp",
+     "what": "BAR heap for graphics memory hangs the device at the first GPU copy (docs/physical-memory.md:361-380)",
+     "result": "Negative result, parked"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "GPU_UPLOAD ranges cannot be write-watched (uma_driver.rs:13-19)",
+     "result": "Limitation"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Promotion refuses without ReBAR",
+     "result": "Dependence"
+    }
+   ],
+   "why_it_might_fail": "CPU reads of BAR memory are pathological; misclassification becomes a stall. Many low-end systems ship without ReBAR enabled.",
+   "next_experiment": "Pair with D3 so only write-combined allocations use it. Test on a card with a full-size BAR and on one with a small BAR.",
+   "success_criterion": "Constants and upload data on BAR with no CPU read stalls; measurable per-frame saving.",
+   "effort": "M",
+   "depends_on": [
+    "D3"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D6",
+   "title": "Adaptive page granularity per region",
+   "tier": "low-end",
+   "status": "shallow",
+   "ceilings": [
+    "C1",
+    "F9"
+   ],
+   "problem": "Uniform finer tracking pages lost, but per-region choice (large for bulk streaming, small for sparse flag regions) has pieces in three projects.",
+   "prior_work": [
+    {
+     "slug": "Marvisak/VIctory",
+     "what": "Finer than 64 KiB 'made the checks cost more than the copies' (watch.rs:41-43)",
+     "result": "Negative for uniform"
+    },
+    {
+     "slug": "trustno1-coder/VIctory-NVIDIA",
+     "what": "4 KiB parts inside 64 KiB pages for write-watch (watch.rs:1-27)",
+     "result": "Works"
+    },
+    {
+     "slug": "3cvil/M1LK",
+     "what": "2 MB sections for streaming pools",
+     "result": "Used"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "Hot-block mode: only look at 2 MiB blocks written recently (title_textures.rs:1474-1475)",
+     "result": "Cuts scan cost, cannot remove it"
+    }
+   ],
+   "why_it_might_fail": "Bookkeeping complexity; interacts with alias tracking of physical-page views.",
+   "next_experiment": "Record write sparsity per region class for one replay and set granularity from it.",
+   "success_criterion": "Check cost plus copy cost lower than the uniform 64 KiB setting.",
+   "effort": "M",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D24",
+   "title": "UMA zero-copy on handheld and laptop APUs (16 GB shared, ~88-136 GB/s)",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C2",
+    "C3",
+    "C6",
+    "C8"
+   ],
+   "problem": "On an APU there is one pool and no PCIe, so in-place import would also remove the duplicate copies that blow the RAM budget. Handhelds are the second reference machine. The catch: bandwidth is 88-120 GB/s (below the Series S at 224), 16 GB is shared with the GPU, and CPU cores are few.",
+   "prior_work": [
+    {
+     "slug": "OpenCommunityEdition/OpenScarlett",
+     "what": "Explicit UMA path: write-back sysmem for DEFAULT buffers on UMA GPUs",
+     "result": "Implemented; no data"
+    },
+    {
+     "slug": "daeken/XSXEmu",
+     "what": "Apple unified memory no-copy import verified by probes; GPU-VA identity, tiled textures and 64 KiB alignment still limit it",
+     "result": "Probes only; no GPU path"
+    },
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "Cached-memory APUs named as relief for the uncached read tax",
+     "result": "Untried"
+    }
+   ],
+   "why_it_might_fail": "Handhelds may have only 4 cores (not confirmed in this pass), so CPU prep may dominate; the tax may exist on APUs; the budget for host-pointer memory is unknown.",
+   "next_experiment": "After D1 answers the PCIe-free question on a large UMA machine, run the same in-place build on a handheld and compare to its discrete-GPU equivalent.",
+   "success_criterion": "Frame time on handheld within 2x of the same build on D1's machine at matched resolution, with RAM commit below 12 GB.",
+   "effort": "L",
+   "depends_on": [
+    "D1"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D22",
+   "title": "Demand pinning and unbinding dead backing for Linux zero-copy",
+   "tier": "low-end",
+   "status": "untried",
+   "ceilings": [
+    "C6",
+    "C9"
+   ],
+   "problem": "The Linux zero-copy route pins its whole arena. 12.2 GiB were pinned and unswappable on a 16 GiB budget, with at least 5.7 GiB never touched by the CPU at 46 s, and one run took the desktop down. The authors estimate 4-5 GiB can be saved.",
+   "prior_work": [
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Pinned udmabuf arena costs mapped size, not used size; demand pinning and unbinding dead RT/DS backing planned (docs/ram_plan.md section 4)",
+     "result": "Untried; estimate 4-5 GiB"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "In-place import in 64 MiB windows under an LRU budget (GuestBufferMemory.cpp:847-1003)",
+     "result": "Works for PS5; first 3 GiB dma-buf import took ~2 s on RADV"
+    }
+   ],
+   "why_it_might_fail": "Pinning on demand adds latency on first touch; sparse-bind churn costs 45-85 us per range.",
+   "next_experiment": "Implement demand pinning on a 16 GiB machine, measure resident pinned bytes and first-touch stalls.",
+   "success_criterion": "Pinned bytes below 6 GiB in the same scene with no desktop crash.",
+   "effort": "M",
+   "depends_on": [
+    "D12"
+   ],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D7",
+   "title": "Cheaper OS dirty tracking (userfaultfd WP_ASYNC + PAGEMAP_SCAN, soft-dirty, hypervisor logging)",
+   "tier": "mid-high",
+   "status": "shallow",
+   "ceilings": [
+    "C1"
+   ],
+   "problem": "Write discovery has a per-call floor of 30-70 us regardless of range. Linux 6.7+ offers cheaper async write protection; nobody applies it to the Xbox title.",
+   "prior_work": [
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "userfaultfd WP_ASYNC + PAGEMAP_SCAN with mprotect fallback (GuestWriteWatch.cpp:408-433)",
+     "result": "Works for PS5"
+    },
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "Linux route runs the title but does no dirty tracking",
+     "result": "Opportunity"
+    },
+    {
+     "slug": "xcl-dev/xcl",
+     "what": "GetWriteWatch scan of 4 GiB: 105 ms to 47 ms after a walk fix (title_textures.rs:1402-1405)",
+     "result": "Windows cost reference"
+    }
+   ],
+   "why_it_might_fail": "Needs Wine or vkd3d-proton changes; kernel 6.7+; hypervisor logging means running the title in a lightweight VM.",
+   "next_experiment": "Port the PS5 mechanism to one Linux route and measure per-look cost versus the Wine emulation.",
+   "success_criterion": "Per-submit write-discovery cost under 1 ms for a 4 GiB window.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D8",
+   "title": "Engine-level title hooks instead of a generic layer",
+   "tier": "mid-high",
+   "status": "shallow",
+   "ceilings": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "problem": "Hooking where the engine writes descriptors or buffers tells the layer exactly what changed. Descriptor-store hooks already replace large scans in three forks. It ties the layer to one build.",
+   "prior_work": [
+    {
+     "slug": "Belobug/VIctory-Belobug-AMD",
+     "what": "Hooked descriptor stores replace a 400k-slot scan (descriptor_sites.rs:1-24)",
+     "result": "Works; off by default"
+    },
+    {
+     "slug": "TaynanGT/Vice-Tay",
+     "what": "Descriptor-record store hooks (descriptor_sites.rs:1-56)",
+     "result": "Works"
+    },
+    {
+     "slug": "ZigZagBoi1/ScarlettPort",
+     "what": "Heap-write site hooks, hash-verified, all-or-nothing on mismatch (loader/heap_sites.rs:1-40)",
+     "result": "Opt-in"
+    }
+   ],
+   "why_it_might_fail": "Build-locked; silent breakage on updates; larger legal exposure; generic-by-policy projects refuse it.",
+   "next_experiment": "Enable descriptor-store hooks by default in one fork and measure descriptor cost per frame.",
+   "success_criterion": "Descriptor cost near zero with a clean fallback on hash mismatch.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D23",
+   "title": "Efficient asset decompression for low core counts (GPU BCPack/DirectStorage path)",
+   "tier": "mid-high",
+   "status": "shallow",
+   "ceilings": [
+    "F7"
+   ],
+   "problem": "Everyone decodes on the CPU. BCPack ran at 43-75 MB/s and one load to world took about 15 minutes. On 6-8 cores that contends with the title.",
+   "prior_work": [
+    {
+     "slug": "Steinkoloss/port-of-the-americas",
+     "what": "BCPack on CPU at ~43 MB/s scalar, 70-75 MB/s AVX2 (abi_matrix.md 8.29)",
+     "result": "Measured"
+    },
+    {
+     "slug": "Dark3581/AnyBox",
+     "what": "Load to world ~15 min with DirectStorage on at most 4 threads (README.md:466)",
+     "result": "Measured"
+    },
+    {
+     "slug": "Kajcsi/G6Recomp",
+     "what": "DirectStorage uncompressed reads only",
+     "result": "Gap"
+    }
+   ],
+   "why_it_might_fail": "Format details are not public; GPU decoders must be written per codec.",
+   "next_experiment": "Time a fixed streaming scene's decode with 2 and 4 worker threads.",
+   "success_criterion": "Load time halved at the same thread count.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D9",
+   "title": "Static binary rewriting of title stores (recompilation as instrumentation)",
+   "tier": "mid-high",
+   "status": "untried",
+   "ceilings": [
+    "C1"
+   ],
+   "problem": "A one-time static pass could redirect stores whose targets are provably GPU-visible. Aliasing makes the set undecidable in general.",
+   "prior_work": [
+    {
+     "slug": "Kajcsi/G6Recomp",
+     "what": "Frozen recompiler library, hook engine rejecting patch windows that something jumps into (patcher.cpp)",
+     "result": "Groundwork, no game hooks"
+    }
+   ],
+   "why_it_might_fail": "A runtime check per store may remain; CPU cost on instrumented stores.",
+   "next_experiment": "Instrument a single hot store family in a harness and measure the cost.",
+   "success_criterion": "Write discovery for that family becomes exact at under 5% CPU cost.",
+   "effort": "XL",
+   "depends_on": [],
+   "added_by": "synthesis"
+  },
+  {
+   "id": "D1",
+   "title": "Target PC APUs with real UMA (Strix Halo class) with in-place heaps as default",
+   "tier": "experimental",
+   "status": "untried",
+   "ceilings": [
+    "C2",
+    "C3",
+    "C6",
+    "C8"
+   ],
+   "problem": "Answers 'does removing PCIe fix it?'. It is not a target: a 256 GB/s unified machine is far above the reference low-end hardware.",
+   "prior_work": [
+    {
+     "slug": "mewiof/Holy-Interoperability",
+     "what": "Uncached PCIe read tax measured on discrete cards; APU relief assumed",
+     "result": "Unmeasured on APU"
+    },
+    {
+     "slug": "boykopovar/AnyPS5",
+     "what": "Report states APU hosts escape bus-bound access",
+     "result": "Untried"
+    },
+    {
+     "slug": "ethan00013/keylime",
+     "what": "Author expects the PCIe issue to vanish on APUs",
+     "result": "Untried"
+    }
+   ],
+   "why_it_might_fail": "The uncached-read tax may exist on APUs, and one public analysis notes the Infinity Cache is not used for host-pointer buffers on Strix Halo. In-place heaps pin pages and block the title's own free/protect.",
+   "next_experiment": "Run the in-place build and a VRAM-twin build on one Strix Halo-class machine; compare GPU time per pass.",
+   "success_criterion": "A yes/no on whether in-place reads reach at least 50% of local-memory bandwidth on this machine.",
+   "effort": "L",
+   "depends_on": [],
+   "added_by": "synthesis"
+  }
+ ]
+}

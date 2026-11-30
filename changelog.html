@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changelog · The Race to Split Memory</title><meta name="description" content="What changed between weekly snapshots."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="" href="benchmark.html">Benchmark protocol</a><a class="" href="security.html">Security</a><a class="" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="" href="about.html">About</a><a class="active" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="changelog"><a class="anchor" href="#changelog">#</a>Changelog</h1>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>One entry per weekly refresh, newest first. Each entry says what moved, what did not, and what could not be checked.</p>
+</div></blockquote>
+<p>How to read this: a <em>material</em> change alters a finding (technique, milestone, trust, security pattern, a roadmap direction or dead end). A <em>cosmetic</em> change only moves the reviewed commit.</p>
+<h2 id="2026-11-30-initial-snapshot"><a class="anchor" href="#2026-11-30-initial-snapshot">#</a>2026-11-30: initial snapshot</h2>
+<ul>
+<li><strong>First public edition.</strong> Static review of the repositories mirrored on 30 Nov 2026; report generated 1 Dec 2026.<ul>
+<li>Pages: overview, roadmap, security, methodology, agents, about.</li>
+<li>1 Dec 2026: editorial pass removing implementation details not needed for the memory analysis (build and title identifiers, executable loading specifics); a rights-and-requests section on the about page.</li>
+<li>1 Dec 2026: site renamed <strong>The Race to Split Memory</strong>; new landing page; the former overview is now the <strong>full report</strong> (<code>report.md</code>).</li>
+<li>Added 1 Dec 2026: <strong>wider context</strong> page comparing the scene with other emulators, GPU unified-memory research, Linux HMM and GPU virtualisation, with a prior-art index (<code>data/prior-art.json</code>).</li>
+<li>Added 1 Dec 2026: <strong>benchmark protocol</strong> page (<code>data/benchmark-protocol.json</code>), a change feed (<code>data/changes.json</code>) and a read-only MCP server (<code>mcp/server.mjs</code>).</li>
+<li>Data: machine-readable JSON under <code>data/</code>, listed in <code>data/index.json</code>.</li>
+</ul>
+</li>
+<li><strong>Not verified.</strong> All FPS figures are self-reported by the projects. Nothing was built or run.</li>
+</ul>
+<!-- Template for each weekly entry (copy above the previous entry; do not edit older entries)
+
+## YYYY-MM-DD: weekly refresh
+
+- **Checked:** N repositories. **Changed:** N (material N, cosmetic N, taken down N). **Unchanged:** N.
+- **Material changes**
+  - **`owner/repo`: one-line claim of what changed.**
+    - Claims affected: milestone / technique / trust (old to new) / security pattern.
+    - Roadmap impact: direction D# status old to new, or dead end X# revisit condition now holds.
+- **Cosmetic:** `owner/repo`, `owner/repo` (reviewed commit bumped only).
+- **Taken down or gone upstream:** `owner/repo` (last reviewed findings kept).
+- **Deferred / not verified:** repos beyond the per-run cap, oversized diffs, anything unchecked.
+-->
+<p class="srcnote">Plain-text version for agents: <a href="changelog.md">changelog.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#2026-11-30-initial-snapshot">2026-11-30: initial snapshot</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

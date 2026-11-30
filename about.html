@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About this report · The Race to Split Memory</title><meta name="description" content="Scope, disclaimer, corrections and takedown contact."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="" href="benchmark.html">Benchmark protocol</a><a class="" href="security.html">Security</a><a class="" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="active" href="about.html">About</a><a class="" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="about-this-report"><a class="anchor" href="#about-this-report">#</a>About this report</h1>
+<div class="snapbanner"><strong>Snapshot as of 30 Nov 2026</strong> · refreshed weekly · next refresh ~7 Dec 2026</div>
+<h2 id="what-this-is"><a class="anchor" href="#what-this-is">#</a>What this is</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>A dated, static-analysis snapshot of a community scene that is trying to run the Xbox Series version of GTA VI on PC. It compares architectures, memory strategies and trust risks across about 30 repositories.</p>
+</div></blockquote>
+<ul>
+<li><strong>Question it answers.</strong> How do these projects work, where are they stuck, which directions are untried, and which are risky to touch?</li>
+<li><strong>What it is not.</strong> It is not a guide to running any project or game, and nobody here ran any project.</li>
+<li><strong>Pages.</strong> <a href="report.html">Report</a>, <a href="roadmap.html">roadmap</a>, <a href="security.html">security</a>, <a href="methodology.html">methodology</a>, <a href="agents.html">agent guide</a> and <a href="changelog.html">changelog</a>. Machine-readable data is in the <code>data/</code> folder.</li>
+</ul>
+<h2 id="disclaimer"><a class="anchor" href="#disclaimer">#</a>Disclaimer</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Static analysis only. No code, binaries, keys or game files are hosted, nothing explains how to obtain them, and all FPS figures are unverified.</p>
+</div></blockquote>
+<ul>
+<li>This review is <strong>static analysis only</strong>. Nothing in any repository was built, run, installed or fetched.</li>
+<li><strong>No code, binaries, keys, dumps or game assets are hosted</strong> here, and the site does not explain how to obtain them.</li>
+<li><strong>All FPS figures are self-reported or tracker-reported and unverified.</strong></li>
+<li>Repository maintainers are pseudonymous handles. Findings are about code and release practice, not about people.</li>
+<li>Findings may be wrong or out of date; see the limitations in <a href="methodology.html">methodology</a>.</li>
+<li>Takedown or correction requests: <code>MeistaVuri@proton.me</code>.</li>
+</ul>
+<h2 id="rights-purpose-and-requests"><a class="anchor" href="#rights-purpose-and-requests">#</a>Rights, purpose and requests</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Independent commentary and research, not affiliated with Rockstar Games, Take-Two Interactive or Microsoft. Rights-holders can ask for specific material to be removed and will get a quick answer.</p>
+</div></blockquote>
+<ul>
+<li><strong>Purpose.</strong> This site is commentary, criticism and research about software engineering: how compatibility layers handle split CPU and GPU memory, and the security risks of the projects involved. It is written for developers, security readers and researchers.</li>
+<li><strong>No affiliation or endorsement.</strong> Grand Theft Auto, GTA VI, Rockstar Games, Take-Two Interactive, Xbox and other names are trademarks of their owners and are used only to identify the subject. Nothing here endorses running unauthorised copies of any game.</li>
+<li><strong>What is deliberately left out.</strong> No game code, assets, text or images; no build or title identifiers; no details of how a game executable is prepared, patched or loaded; no keys; nothing about obtaining game files; no links to the projects reviewed. An automated check enforces this on every build.</li>
+<li><strong>Removal requests.</strong> If you hold rights in something mentioned here and believe a specific passage should not be published, write to <code>MeistaVuri@proton.me</code> naming the page and passage. Requests are reviewed promptly and, where reasonable, the passage is removed in the next build without a formal process.</li>
+</ul>
+<h2 id="snapshot-and-refresh-policy"><a class="anchor" href="#snapshot-and-refresh-policy">#</a>Snapshot and refresh policy</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Each version is a snapshot of repositories as of a stated date, refreshed weekly. It is never a final version.</p>
+</div></blockquote>
+<ul>
+<li><strong>Current snapshot:</strong> repositories mirrored at HEAD on 30 Nov 2026; report generated 1 Dec 2026.</li>
+<li><strong>Cadence:</strong> weekly. Each refresh re-mirrors the repositories, compares commit heads against the previous snapshot and re-reviews what changed.</li>
+<li><strong>Changes</strong> between snapshots are listed in the <a href="changelog.html">changelog</a>.</li>
+<li><strong>Between refreshes</strong> the scene moves daily, so a repo may have changed, been reset or been removed since the snapshot date.</li>
+</ul>
+<h2 id="reporting-corrections"><a class="anchor" href="#reporting-corrections">#</a>Reporting corrections</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Send corrections, takedown requests or new repositories to <code>MeistaVuri@proton.me</code>.</p>
+</div></blockquote>
+<ul>
+<li><strong>Corrections:</strong> name the page, the claim and a source (a file path and line in the repository is ideal).</li>
+<li><strong>Takedown or legal requests:</strong> say which statement or repository mention is at issue and why.</li>
+<li><strong>New repositories:</strong> send the <code>owner/repo</code> slug for the next refresh.</li>
+<li><strong>Maintainers</strong> who want their entry updated, for example after a fix, are welcome to ask.</li>
+</ul>
+<p class="srcnote">Plain-text version for agents: <a href="about.md">about.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#what-this-is">What this is</a><a class="d2" href="#disclaimer">Disclaimer</a><a class="d2" href="#rights-purpose-and-requests">Rights, purpose and requests</a><a class="d2" href="#snapshot-and-refresh-policy">Snapshot and refresh policy</a><a class="d2" href="#reporting-corrections">Reporting corrections</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

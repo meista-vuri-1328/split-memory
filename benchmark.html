@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A shared benchmark protocol for unified-memory layers · The Race to Split Memory</title><meta name="description" content="Proposed shared benchmark protocol for comparing memory designs on one replay and one machine."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="active" href="benchmark.html">Benchmark protocol</a><a class="" href="security.html">Security</a><a class="" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="" href="about.html">About</a><a class="" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="a-shared-benchmark-protocol-for-unified-memory-layers"><a class="anchor" href="#a-shared-benchmark-protocol-for-unified-memory-layers">#</a>A shared benchmark protocol for unified-memory layers</h1>
+<div class="snapbanner"><strong>Snapshot as of 30 Nov 2026</strong> · refreshed weekly · next refresh ~7 Dec 2026</div>
+<p>Every number in this scene comes from a different machine, scene, resolution and build, so no two memory designs can be compared. This page proposes the smallest protocol that would make them comparable. It turns roadmap direction <a href="roadmap.html#D11">D11</a> into a checklist and builds on what already exists: a community result format with a checker in <code>PastiiJay/klbf-lab</code>, and record/replay tooling in <code>vitutu1/victory-perf</code> and <code>Belobug/VIctory-Belobug-AMD</code>.</p>
+<p>This is a proposal. Nothing on this page was run for this review.</p>
+<h2 id="what-to-hold-fixed"><a class="anchor" href="#what-to-hold-fixed">#</a>What to hold fixed</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>One recorded replay, one machine profile, one set of render settings and one build per memory family. Anything that is not fixed must be reported.</p>
+</div></blockquote>
+<ul>
+<li><strong>Workload.</strong> A recorded replay of a fixed stretch of play, captured with the project&#39;s own replay tooling. Every tester records their own replay at the same described checkpoint.<ul>
+<li><strong>Do not share replays.</strong> A replay captures title memory, which contains game assets. Share only the metrics below.</li>
+</ul>
+</li>
+<li><strong>Machines.</strong> The two reference profiles from <a href="roadmap.html#who-we-are-optimising-for">the roadmap</a>:<ul>
+<li><strong>A:</strong> 6-8 cores, 16 GB RAM, 8 GB card on PCIe 4.0 x8.</li>
+<li><strong>B:</strong> a shared-memory APU or handheld with 16 GB.</li>
+<li>Results from bigger machines are welcome, but label them as such.</li>
+</ul>
+</li>
+<li><strong>Render settings.</strong> Fixed internal resolution, with frame generation off, upscaling off and no skipped passes. Many headline figures in the scene use 540p or 720p plus frame generation, which hides the coherence cost this protocol measures.</li>
+<li><strong>Builds.</strong> One build per memory family, each at a stated commit:<ul>
+<li>VRAM twins (a leading VIctory fork)</li>
+<li>sparse windows (<code>xcl-dev/xcl</code>)</li>
+<li>zero-copy import (for example <code>ThatRecompDev/five-star-recomp</code> or <code>Dark3581/AnyBox</code>)</li>
+<li>arena or placed address space (<code>luizwidmer/palmetto</code> or <code>Steinkoloss/port-of-the-americas</code> once they render)</li>
+</ul>
+</li>
+</ul>
+<h2 id="what-to-measure"><a class="anchor" href="#what-to-measure">#</a>What to measure</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Split each frame into preparation, uploads, GPU time and copy-back. Count bytes and copies in both directions, and record memory pressure. Report the median and 95th percentile after warm-up.</p>
+</div></blockquote>
+<p>The full list, with units and the ceiling each metric speaks to, is in <a href="data/benchmark-protocol.json">data/benchmark-protocol.json</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Group</th><th>Metrics</th><th>Why</th></tr></thead><tbody><tr><td>Frame split</td><td>Frame time; CPU preparation; upload; GPU; copy-back (ms)</td><td>Shows where each design pays the bus (C2, C3)</td></tr><tr><td>Bus traffic</td><td>Bytes up and back per frame; copy count per frame</td><td>Separates bandwidth from per-copy overhead</td></tr><tr><td>Write discovery</td><td>Write-watch calls or faults per frame; time spent in them</td><td>Tests the per-page floor (C1) and DE3</td></tr><tr><td>Readback</td><td>GPU-written bytes; bytes the CPU later read</td><td>Tests lazy readback (D15, P2)</td></tr><tr><td>Memory pressure</td><td>Commit; working set; page-in rate; VRAM use</td><td>RAM is the first wall on 16 GB hosts (C6)</td></tr></tbody></table></div>
+<p><strong>How to report.</strong></p>
+<ul>
+<li>Discard the first replay pass as warm-up, then run at least three passes. Report the median and 95th percentile frame time, plus the per-pass spread.</li>
+<li>Report the GPU, driver, OS, CPU, RAM, the <strong>PCIe generation and link width actually negotiated</strong>, and the build commit.</li>
+<li>Publish the raw per-frame CSV alongside any summary.</li>
+<li>Mark every figure as self-measured until someone else reproduces it on similar hardware.</li>
+</ul>
+<h2 id="the-first-comparison-worth-running"><a class="anchor" href="#the-first-comparison-worth-running">#</a>The first comparison worth running</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>One replay, four memory families, reference machine A, with the link forced down once. That single table would settle more roadmap questions than any new feature.</p>
+</div></blockquote>
+<ol>
+<li>Run the four families on machine A with the settings above.</li>
+<li>Repeat with the link forced to x4 or PCIe 3.0, if firmware allows. This tests whether link width explains the 10x copy-back spread between desktop and laptop cards.</li>
+<li>Run the zero-copy build on machine B. This answers the APU read-cost question (<a href="context.html#open-questions">P10</a>, <a href="roadmap.html#D24">D24</a>).</li>
+<li>In one copy-based fork, switch on the ported lazy readback option and count first CPU touches on GPU-written pages (<a href="roadmap.html#D15">D15</a>).</li>
+</ol>
+<h2 id="safety"><a class="anchor" href="#safety">#</a>Safety</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Benchmarking means running code from this scene. Treat every build as untrusted.</p>
+</div></blockquote>
+<ul>
+<li>Read <a href="security.html">security.md</a> first. Run builds in a disposable VM or a separate machine, not on a daily-use system.</li>
+<li>Do not use prebuilt binaries, self-updaters or launchers that bypass execution policy. Build from a reviewed commit.</li>
+<li>This site does not explain how to obtain game files, and the protocol does not need them to be shared.</li>
+</ul>
+<p class="srcnote">Plain-text version for agents: <a href="benchmark.md">benchmark.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#what-to-hold-fixed">What to hold fixed</a><a class="d2" href="#what-to-measure">What to measure</a><a class="d2" href="#the-first-comparison-worth-running">The first comparison worth running</a><a class="d2" href="#safety">Safety</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

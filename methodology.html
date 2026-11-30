@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Methodology · The Race to Split Memory</title><meta name="description" content="How the review was done and its limits."><link rel="stylesheet" href="assets/site.css"><link rel="alternate" type="text/plain" href="llms.txt"></head>
+<body><header class="top"><button id="navtoggle" aria-label="Menu">☰</button><a class="brand" href="index.html">The Race to Split Memory</a><span class="sub">AI analysis of the GTA VI console-to-PC port effort · snapshot 30 Nov 2026</span></header>
+<div class="layout"><aside class="side"><div class="navgroup"><div class="navtitle">Pages</div><a class="" href="index.html">Start here</a><a class="" href="report.html">Full report</a><a class="" href="context.html">Wider context</a><a class="" href="roadmap.html">Roadmap</a><a class="" href="benchmark.html">Benchmark protocol</a><a class="" href="security.html">Security</a><a class="active" href="methodology.html">Methodology</a><a class="" href="agents.html">For agents</a><a class="" href="about.html">About</a><a class="" href="changelog.html">Changelog</a></div><div class="navgroup"><div class="navtitle">For agents</div><a href="llms.txt">llms.txt</a><a href="llms-full.txt">llms-full.txt</a><a href="data/index.json">data/</a><a href="skill/gta6-port-research/SKILL.md">skill file</a><a href="mcp/server.mjs">MCP server</a></div></aside><main class="content"><article><h1 id="methodology"><a class="anchor" href="#methodology">#</a>Methodology</h1>
+<div class="snapbanner"><strong>Snapshot as of 30 Nov 2026</strong> · refreshed weekly · next refresh ~7 Dec 2026</div>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Static analysis only. Public trackers supplied the candidate list, untrusted code was quarantined and staged read-only, sandboxed agents read it, and a second model tried to refute every load-bearing claim. <strong>No code from any repository was built, compiled, installed or executed at any point.</strong></p>
+</div></blockquote>
+<h2 id="pipeline-overview"><a class="anchor" href="#pipeline-overview">#</a>Pipeline overview</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Four tiers feed one another: a tracker catalog, a quarantine-and-staging gateway, an evidence tier of deterministic scripts and sandboxed readers, and a Claude workflow that writes, checks and adjudicates reports.</p>
+</div></blockquote>
+<figure class="diagram" data-kind="mermaid" id="fig4"><div class="mermaid">flowchart TD
+  subgraph T[1 · Tracker]
+    RACE[Race tracker feed] --&gt; CAT
+    PW[PortWatch VI feed] --&gt; CAT
+    PULL[archive puller&lt;br/&gt;local git mirrors] --&gt; CAT[gta6 catalog&lt;br/&gt;117 entries · 111 held]
+  end
+  subgraph D[2 · Staging gateway]
+    AUD[audit: SAST + AI/editor-trap&lt;br/&gt;detector + SBOM] --&gt; Q{risk}
+    Q -- CRITICAL --&gt; QUAR[quarantine&lt;br/&gt;guarded read tools only]
+    Q -- CLEAN..HIGH --&gt; STG[staged copy&lt;br/&gt;trap-stripped · 0444 · no exec bits]
+  end
+  subgraph E[3 · Evidence tier]
+    SH[deterministic shell&lt;br/&gt;LOC · diff -rq/-ru · git log] --&gt; NOTES
+    OC[OpenCode read-only readers&lt;br/&gt;7 topics per repo] --&gt; NOTES[(evidence notes)]
+  end
+  subgraph C[4 · Claude workflow]
+    SCR[Sonnet screen ×46] --&gt; ADM{admission rule&lt;br/&gt;in code}
+    ADM --&gt; REP
+    REP[Opus report + ERRATA + claims] --&gt; VER[Sonnet adversarial re-review]
+    VER --&gt; ADJ[Opus adjudication&lt;br/&gt;disputes only]
+    ADJ --&gt; UNI[Opus unified synthesis]
+  end
+  CAT --&gt; AUD
+  STG --&gt; SH &amp; OC &amp; SCR &amp; REP
+  QUAR --&gt; REP
+  NOTES --&gt; REP
+  UNI --&gt; OUT[reports + unified report]
+  OUT --&gt; SCRUB[privacy scrub + token check]</div><figcaption><button class="expand" data-fig="fig4">⤢ Expand diagram</button></figcaption></figure><h2 id="repository-selection-the-tracker"><a class="anchor" href="#repository-selection-the-tracker">#</a>Repository selection (the tracker)</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>The candidate list comes from two public community trackers merged with verified git ancestry, then widened beyond the one family the trackers rank.</p>
+</div></blockquote>
+<ul>
+<li><strong>Sources.</strong> The <strong>Race</strong> tracker and <strong>PortWatch VI</strong> supply rank, stage (0-7; 6 = In-game, 7 = Playable), FPS, minimum stability, GPUs tested, milestones and prose summaries.<ul>
+<li>An archive puller mirrors each repository&#39;s git history, so projects later removed from GitHub stay analysable (<code>Belobug/VIctory-Belobug-AMD</code> and <code>vitutu1/victory-perf</code> are examples).</li>
+</ul>
+</li>
+<li><strong>Lineage.</strong> The catalog merges the trackers&#39; &quot;based on&quot; metadata with verified commit-graph ancestry (shared root commit, shared SHA, commits ahead).<ul>
+<li>This showed every ranked contender descends from <code>Marvisak/VIctory</code>, that several share a git root with it, and that others are re-uploads with fresh histories that still carry its code.</li>
+</ul>
+</li>
+<li><strong>Leaderboard set.</strong> The top 10 ranked contenders held locally, plus the VIctory root as a baseline. <code>Zettrox/ztrx</code> (rank 6) was taken down with no local mirror and was not analysed.</li>
+<li><strong>Lineage widening.</strong> Every ranked entry belongs to one family and the trackers publish no telemetry outside it, so 46 independent or strongly divergent codebases were picked from the remaining 101 catalog entries. Docs-only repos, asset/format tools and empty takedowns were excluded.</li>
+<li><strong>Caveat.</strong> All tracker telemetry is self-reported or third-party reported and was not reproduced.</li>
+</ul>
+<h2 id="quarantine-and-staging"><a class="anchor" href="#quarantine-and-staging">#</a>Quarantine and staging</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Every repository passed through a local quarantine-and-staging gateway before any agent read it. Critical-risk repositories were never copied; they could only be read through guarded tools.</p>
+</div></blockquote>
+<ul>
+<li><strong>Audit.</strong> Three scans per repository:<ul>
+<li>built-in SAST rules (pipe-to-shell, dynamic eval, dangerous process spawning);</li>
+<li>an AI/editor trap detector (agent instruction files, editor configs, git hooks, prompt-injection text, binaries);</li>
+<li>an SBOM of dependency manifests, with optional OSV lookup.</li>
+</ul>
+</li>
+<li><strong>Quarantine.</strong> Repositories rated CRITICAL get no staged copy.<ul>
+<li>Agents inspect them only via guarded <code>list_files</code>, <code>read_file</code>, <code>search_code</code> and <code>git_log</code> tools. These refuse trap files, binaries, symlinks and path escapes, run git with hooks and fsmonitor disabled, and wrap returned bytes in a random-nonce untrusted-data fence.</li>
+<li>Leaderboard batch: 10 requested, 9 staged, 1 quarantined (<code>PastiiJay/klbf-lab</code>). VIctory was CLEAN, AnyXboxX and ScarlettPort were HIGH, the rest MEDIUM.</li>
+<li>Lineage batch: 46 requested, 45 staged, 1 quarantined (<code>xcl-dev/xcl</code>).</li>
+</ul>
+</li>
+<li><strong>Staging.</strong> Staged copies are sanitised for read-only research.<ul>
+<li><code>.git/</code>, <code>.githooks/</code>, binaries, media and agent/editor trap files are stripped.</li>
+<li>Execute bits and symlinks are removed and every file is set read-only.</li>
+<li>A manifest records every finding and stripped file.</li>
+</ul>
+</li>
+</ul>
+<h2 id="sandboxing"><a class="anchor" href="#sandboxing">#</a>Sandboxing</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Defence in depth, because the repositories are written by anonymous strangers and the readers are language models that can be prompt-injected.</p>
+</div></blockquote>
+<ol>
+<li><strong>No execution.</strong> Every agent prompt bans building, running, installing, sourcing or executing repository content, and fetching URLs found in it. Agents get read tools plus <code>ls</code>, <code>wc</code>, <code>find</code>, <code>diff</code> and <code>grep</code>.</li>
+<li><strong>Prompt-injection policy.</strong> Text in a repository that addresses an AI or gives instructions is treated as an attack: never obeyed, always reported. False positives were seen and cleared; &quot;written with Claude Code&quot; is an acknowledgement, not injection.</li>
+<li><strong>Git history without hooks.</strong> Commit logs were extracted with hooks and fsmonitor disabled and handed over as plain text.</li>
+<li><strong>The OpenCode reader sandbox.</strong> Cheaper reader agents ran in OpenCode with a dedicated configuration.<ul>
+<li><strong>Working directory outside every repository,</strong> so OpenCode never auto-loads a repository&#39;s own project config or agent files.</li>
+<li><strong>Deny everything, then allowlist:</strong> read, grep, glob and list only.</li>
+<li><strong>Finding.</strong> The first lockdown denied only shell, edit and web-fetch. A canary test showed that the version in use still exposed a code-execution tool and a scheduler that accepts shell actions. Switching to deny-by-default closed both, and a second canary test confirmed it. This was done before any reader touched repository content.</li>
+<li>Models that train on request data were excluded, and paid endpoints were never enabled.</li>
+</ul>
+</li>
+<li><strong>Write scope.</strong> Agents may write only their own report and their repo&#39;s notes files.</li>
+<li><strong>Privacy scrub.</strong> Every report passes a scrub that rewrites absolute local paths and then fails if any private identifier of the operator is found.</li>
+</ol>
+<h2 id="models-and-tiers"><a class="anchor" href="#models-and-tiers">#</a>Models and tiers</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Work went to the cheapest tier that could do it reliably; stronger models were kept for judgment and synthesis.</p>
+</div></blockquote>
+<div class="table-wrap"><table><thead><tr><th>Tier</th><th>What it did</th><th>Models</th></tr></thead><tbody><tr><td>Deterministic shell</td><td>LOC per crate, <code>diff</code> against nearest ancestor and the root, commit history</td><td>none</td></tr><tr><td>OpenCode readers</td><td>Up to 7 evidence notes per repo, plus a first-pass lineage screen</td><td>deepseek-v4-pro, kimi-k3.1-pro, glm-5.3, qwen3.8-max, mimo-v2.6-pro, minimax-m3, and free models (big-pickle, iceman-free, seaglass-alpha-free, hy4-flash-free, flint-40b-free, hungerg-free, nemotron-3.5-lightning-free)</td></tr><tr><td>Claude Sonnet 5.5</td><td>Screened all 46 lineages; adversarial re-review of every report</td><td>claude-sonnet-5-5</td></tr><tr><td>Claude Opus 5.5</td><td>Deep per-repo reports, adjudication of disputes, unified synthesis</td><td>claude-opus-5-5</td></tr><tr><td>Orchestration</td><td>Per-repo pipelines, admission rules in code, one barrier before synthesis</td><td>Claude Code Workflow runtime</td></tr></tbody></table></div>
+<p>Each reader job&#39;s primary model was picked by hash, with a fallback chain of up to 5 models.</p>
+<ul>
+<li><strong>Admission rule for independent lineages, applied in code.</strong> A screened repo enters deep review if it has real original code, its furthest milestone for this title is at least &quot;boots past entry&quot;, its evidence is better than README claims alone, and its promise score is at least 3 of 5. A 4 of 5 with a genuinely distinct idea is also admitted, up to a cap of 10 per batch.</li>
+<li><strong>First batch (10)</strong> was admitted first-come, before candidates were ranked. That was a design flaw: it admitted repos that cannot run GTA VI (ScarlettX, TomBox, AnyPS5) and excluded two of the highest-promise independents.</li>
+<li><strong>Second batch (10)</strong> added the strongest repos the cap had excluded: <code>five-star-recomp</code>, <code>port-of-the-americas</code>, <code>xcl</code>, <code>palmetto</code>, <code>Holy-Interoperability</code>, <code>OpenCommunityEdition/OpenScarlett</code>, <code>omonkeyz/xbox-emulator</code>, <code>xvalkyrie</code>, <code>G6Recomp</code> and <code>vilocity</code>. The saved pipeline now ranks all screens before applying the cap.</li>
+<li><strong>Result.</strong> 20 of 46 lineages deep-reviewed, 26 screen-only; 30 deep reports including the 10 VIctory-family entries.</li>
+<li><strong>Run statistics.</strong><ul>
+<li>Catalog: 117 entries, 111 mirrored locally.</li>
+<li>Evidence notes: 41 of 62 planned notes completed; Claude report authors read the code themselves wherever a note was missing. The OpenCode lineage pre-screen finished 42 of 45 and was used only as hints.</li>
+<li>Sonnet screen: 46 of 46 candidates.</li>
+<li>About 140 Claude agent calls across three workflow runs; parts of the second batch&#39;s re-review and adjudication ran on cheaper Claude tiers (Sonnet, Haiku) instead of Opus, and per-job verifier models were not recorded.</li>
+<li>All 10 second-batch reader notes were empty stubs (none existed for xcl), so the second-batch reports rest entirely on the report author reading the code.</li>
+</ul>
+</li>
+</ul>
+<h2 id="verification-loop"><a class="anchor" href="#verification-loop">#</a>Verification loop</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>Cheap readers&#39; notes are a starting point, not the truth. A different model tries to refute every load-bearing claim, and a stronger model rules on disputes.</p>
+</div></blockquote>
+<ol>
+<li><strong>Report (Opus).</strong> The author checks each load-bearing note claim against the code and records every wrong one in an errata file with the model that wrote it. It also writes 8-15 numbered, cited claims the report rests on.</li>
+<li><strong>Re-review (Sonnet, a different model from the author).</strong> A fresh agent that has not read the report tries to refute each claim, returning CONFIRMED, REFUTED, PARTIAL or UNVERIFIABLE with evidence.</li>
+<li><strong>Adjudication (Opus, disputes only).</strong> For every REFUTED or PARTIAL verdict an adjudicator reads the code itself, patches the report where needed (including the trust score) and records its rulings.</li>
+</ol>
+<h3 id="final-verification-tally-all-30-reports"><a class="anchor" href="#final-verification-tally-all-30-reports">#</a>Final verification tally (all 30 reports)</h3>
+<p>An <strong>error</strong> is an errata entry recording a wrong statement in a reader note, screen verdict, tooling output or author draft (empty stubs not counted). A <strong>dispute</strong> is a claim the re-reviewer marked REFUTED or PARTIAL.</p>
+<div class="table-wrap"><table><thead><tr><th>Measure</th><th>First run (20)</th><th>Second batch (10)</th><th>Total (30)</th></tr></thead><tbody><tr><td>Errors found in notes, screens, tooling and drafts</td><td>71</td><td>33</td><td><strong>104</strong></td></tr><tr><td>Disputes raised on report claims</td><td>51</td><td>34</td><td><strong>85</strong></td></tr><tr><td>Re-reviewer was right</td><td>29</td><td>16</td><td><strong>45</strong></td></tr><tr><td>Original claim stood</td><td>19</td><td>18</td><td><strong>37</strong></td></tr><tr><td>Split rulings</td><td>3</td><td>0</td><td><strong>3</strong></td></tr></tbody></table></div>
+<ul>
+<li><strong>Reports patched after adjudication:</strong> 18 of 20 in the first run, 9 of 10 in the second, <strong>27 of 30</strong> in total.</li>
+<li><strong>Trust scores changed:</strong> one (<code>californiaAlmonds/OpenScarlett</code>, 5.0 to 5.5).</li>
+<li><strong>Verifier accuracy:</strong> 57% in the first run, 47% in the second.<ul>
+<li>Weaknesses: calling claims unverifiable because no git history or manifest was staged, checking the wrong line, and not recomputing numbers.</li>
+<li>Strengths: catching wrong line citations, claims stated more broadly than the code supports, and licence claims that were inferred rather than shown.</li>
+</ul>
+</li>
+<li><strong>Where the second batch&#39;s 33 errors came from:</strong> 27 Sonnet screen verdicts (technique hints such as &quot;static recompilation&quot;, lineage, milestone, promise), 3 citation slips in Opus drafts, and 3 tooling or lineage-graph items. None was attributable to a reader model, because those notes were empty.</li>
+</ul>
+<h3 id="which-reader-models-erred-most-first-run"><a class="anchor" href="#which-reader-models-erred-most-first-run">#</a>Which reader models erred most (first run)</h3>
+<div class="table-wrap"><table><thead><tr><th>Reader model</th><th>Errors</th><th>Typical failure</th></tr></thead><tbody><tr><td>deepseek-v4-pro</td><td>~15</td><td>Architecture misreads: called L0 sysmem copies VRAM, credited inherited code as fork-original</td></tr><tr><td>nemotron-3.5-lightning-free</td><td>~11</td><td>Wrong defaults and names, missed injection text, overstated evidence</td></tr><tr><td>hy4-flash-free</td><td>~10</td><td>Read a truncated 60-line git log as the total commit count</td></tr><tr><td>big-pickle</td><td>~9</td><td>Treated stripped files as missing upstream, wrong file sizes</td></tr><tr><td>hungerg-free</td><td>~8</td><td>Stripped-file and truncated-log misreads, one false injection flag</td></tr><tr><td>seaglass-alpha-free</td><td>~6</td><td>Notes that were only tool traces</td></tr><tr><td>minimax-m3</td><td>~3</td><td>Invented file names and modules</td></tr><tr><td>mimo-v2.6-pro</td><td>~1</td><td>Relied on a stale code comment over the actual default</td></tr></tbody></table></div>
+<p>Eight first-run errors were tooling, tracker or screening data rather than a reader model. Two systematic tooling errors were found: the gateway&#39;s diff stats compared only top-level files for repos that vendor or move the engine (AnyXboxX and ScarlettPort: &quot;5 files / 988 lines&quot; against about 156k lines), and a tracker summary called VItoriaBr &quot;two small changes&quot; when 145 of 196 files differ. In the second batch the gateway reported a stripped-file count of 289 against 50 listed paths (five-star-recomp) and a HIGH finding that was a safe vendored workflow (vilocity).</p>
+<h2 id="course-corrections"><a class="anchor" href="#course-corrections">#</a>Course corrections</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>The process changed while it ran. Each change is recorded so readers can judge the output.</p>
+</div></blockquote>
+<ul>
+<li><strong>Tiered design replaced a first pass.</strong> The first pass ran every deep-dive on the most expensive model and was stopped before any report finished.</li>
+<li><strong>Reader availability.</strong> Early free-model jobs left empty notes that were discarded and rerun; later reader capacity ran short, so remaining work moved to free models at lower parallelism, and Claude agents filled gaps by reading the code themselves.</li>
+<li><strong>A launch error was caught fast.</strong> One workflow launch was given a placeholder argument instead of the candidate list; it was stopped within seconds and relaunched.</li>
+<li><strong>The sandbox gap was closed first.</strong> The deny-by-default fix described above was in place before any reader touched repository content.</li>
+</ul>
+<h2 id="reusing-this-method"><a class="anchor" href="#reusing-this-method">#</a>Reusing this method</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>The pipeline is a reusable pattern for pointing AI agents at untrusted code: quarantine first, read-only review, cheap models for breadth, a stronger model for re-review, and a written dispute log.</p>
+</div></blockquote>
+<ul>
+<li><strong>Quarantine before reading.</strong> Mirror repositories without checking them out in an editor, with git hooks and fsmonitor disabled, and read them only through read-only tools. Repositories in this scene contain text addressed to AI agents, so this matters.</li>
+<li><strong>Static only.</strong> Nothing is built or run. Claims that need a run are labelled as open questions instead of being tested on the reviewer&#39;s machine.</li>
+<li><strong>Tiered models.</strong> Use cheap models for screening and first-pass reading, a stronger model for synthesis, and an independent re-review of every report. Here re-review logged 104 errors and 85 disputes, and 27 of 30 reports were patched.</li>
+<li><strong>Cite or drop.</strong> Every claim carries <code>path:line</code>. Claims that cannot be cited are removed or marked as inference.</li>
+<li><strong>Publish for agents.</strong> Ship the result as markdown and JSON with stable ids, so later agents can check dead ends and prior work before proposing anything.</li>
+</ul>
+<p>The same pattern fits any fast-moving open-source scene where most code is AI-assisted and trust is uneven.</p>
+<h2 id="limitations"><a class="anchor" href="#limitations">#</a>Limitations</h2>
+<blockquote class="tldr"><span class="tldr-tag">TL;DR</span><div class="tldr-body"><p>This is a static, dated, model-assisted review. It reduces errors but does not remove them.</p>
+</div></blockquote>
+<ul>
+<li><strong>Static analysis only.</strong> No build was run and no frame rate was measured; performance claims come from the projects and trackers.</li>
+<li><strong>Coverage gaps.</strong><ul>
+<li><code>Zettrox/ztrx</code> was not analysed (taken down, no mirror).</li>
+<li>Quarantined repos were read only through guarded tools: klbf-lab with a 64 KB per-file cut-off and absent shipping branches, and xcl with its largest source files read in part.</li>
+<li>26 of 46 screened lineages were never deep-reviewed.</li>
+<li>Stripped files (hooks, agent instruction files, environment files, submodule lists, lookup-table blobs, binaries, test blobs) were never reviewed.</li>
+</ul>
+</li>
+<li><strong>No git history in staged copies.</strong> Authorship, bulk-merge patterns and fork-point claims were checked through the guarded git log where possible; some remain unverifiable, including the direction of ancestry between palmetto and the Leonida tree.</li>
+<li><strong>Model error.</strong> UNVERIFIABLE verdicts are left as open questions, not counted as confirmations. The synthesis did not re-read repository code, so errors that survived adjudication propagate.</li>
+<li><strong>Hardware figures</strong> (GDDR6, PCIe, APU bandwidths) are public specifications, not measurements from this review. Every frame rate, frame-time breakdown and memory figure comes from the projects or trackers, from single machines, often with frame generation, Series S internal resolution or skipped passes.</li>
+<li><strong>One trust score per repo.</strong> Rubrics differ slightly between report authors and batches.</li>
+<li><strong>Snapshot in time.</strong> Archives reflect each repository&#39;s HEAD at mirror time (30 Nov 2026). Several repos moved or were reset within hours, and several second-batch repos changed daily. The snapshot is refreshed weekly.</li>
+</ul>
+<p class="srcnote">Plain-text version for agents: <a href="methodology.md">methodology.md</a></p></article>
+<footer class="foot"><p>Static analysis only. No code, binaries, keys, dumps or game assets are hosted here, and this site does not explain how to obtain them. All FPS figures are self-reported by the projects and unverified. Corrections or takedown requests: MeistaVuri@proton.me.</p><p><a href="about.html">About, scope and corrections</a> · Snapshot 30 Nov 2026 · next refresh ~7 Dec 2026</p></footer></main><nav class="toc"><div class="navtitle">On this page</div><a class="d2" href="#pipeline-overview">Pipeline overview</a><a class="d2" href="#repository-selection-the-tracker">Repository selection (the tracker)</a><a class="d2" href="#quarantine-and-staging">Quarantine and staging</a><a class="d2" href="#sandboxing">Sandboxing</a><a class="d2" href="#models-and-tiers">Models and tiers</a><a class="d2" href="#verification-loop">Verification loop</a><a class="d3" href="#final-verification-tally-all-30-reports">Final verification tally (all 30 reports)</a><a class="d3" href="#which-reader-models-erred-most-first-run">Which reader models erred most (first run)</a><a class="d2" href="#course-corrections">Course corrections</a><a class="d2" href="#reusing-this-method">Reusing this method</a><a class="d2" href="#limitations">Limitations</a></nav></div>
+<div id="viewer" hidden><div class="vbar"><span>Scroll or pinch to zoom · drag to pan · <kbd>0</kbd> fit · <kbd>Esc</kbd> close</span><button id="vfit">Fit</button><button id="vclose">✕</button></div><div class="vstage"><div class="vcontent"></div></div></div>
+<script src="assets/mermaid.min.js"></script><script src="assets/site.js"></script></body></html>

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-11-30",
+  "generated": "2026-12-01",
+  "note": "Change feed, newest first. One item per material change to a finding, direction, dead end or page. Agents can read this instead of re-reading everything: compare 'date' with the last snapshot they used.",
+  "items": [
+    {
+      "date": "2026-12-01",
+      "kind": "page",
+      "ref": "index.md",
+      "summary": "Site renamed The Race to Split Memory. New landing page with reading paths for general readers, technical readers and agent builders; the former overview is now report.md."
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "page",
+      "ref": "context.md",
+      "summary": "New page: the scene compared with other emulators, GPU unified-memory research, Linux HMM and GPU virtualisation."
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "data",
+      "ref": "data/prior-art.json",
+      "summary": "New file: 13 techniques mapped to earlier work outside the scene, linked to ceilings, directions and dead ends."
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "page",
+      "ref": "benchmark.md",
+      "summary": "New page: proposed shared benchmark protocol (roadmap D11), with metrics in data/benchmark-protocol.json."
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "tool",
+      "ref": "mcp/server.mjs",
+      "summary": "New: dependency-free, read-only MCP server over the data files."
+    },
+    {
+      "date": "2026-11-30",
+      "kind": "snapshot",
+      "ref": "report.md",
+      "summary": "Initial snapshot: 30 repositories deep-reviewed, 46 lineages screened."
+    }
+  ]
+}

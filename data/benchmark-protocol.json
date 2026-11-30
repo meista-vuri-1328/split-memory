@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-11-30",
+  "generated": "2026-12-01",
+  "note": "Proposed metrics for comparing unified-memory layers on one replay and one machine (roadmap D11). Nothing here was run for this review. Never share replays: they contain title memory. Share metrics only.",
+  "fixed": {
+    "workload": "Own recorded replay at a described checkpoint; warm-up pass discarded; at least 3 measured passes.",
+    "machines": ["A: 6-8 cores, 16 GB RAM, 8 GB GPU on PCIe 4.0 x8", "B: shared-memory APU or handheld, 16 GB"],
+    "render": "Fixed internal resolution; frame generation off; upscaling off; no skipped passes.",
+    "families": ["vram-twins", "sparse-windows", "zero-copy-import", "arena-or-placed"]
+  },
+  "report_fields": ["gpu", "driver", "os", "cpu", "ram_gb", "pcie_gen_negotiated", "pcie_width_negotiated", "build_repo", "build_commit", "family", "machine_profile", "passes", "raw_csv_url"],
+  "items": [
+    {"id": "M1", "group": "frame", "metric": "frame_time_ms", "unit": "ms", "stat": "median, p95", "how": "Present-to-present time per frame.", "ceilings": [], "required": true},
+    {"id": "M2", "group": "frame", "metric": "cpu_prep_ms", "unit": "ms", "stat": "median, p95", "how": "Time preparing submissions: write discovery, staging, list recording.", "ceilings": ["C1", "F8"], "required": true},
+    {"id": "M3", "group": "frame", "metric": "upload_ms", "unit": "ms", "stat": "median", "how": "Time from first CPU-to-GPU copy issued to last completed, per frame.", "ceilings": ["C2"], "required": true},
+    {"id": "M4", "group": "frame", "metric": "gpu_ms", "unit": "ms", "stat": "median, p95", "how": "GPU timestamp span of the frame's work.", "ceilings": ["C7", "C8"], "required": true},
+    {"id": "M5", "group": "frame", "metric": "copyback_ms", "unit": "ms", "stat": "median, p95", "how": "Time fetching and landing GPU-written data in title memory.", "ceilings": ["C3", "F4"], "required": true},
+    {"id": "M6", "group": "bus", "metric": "bytes_up_per_frame", "unit": "MB", "stat": "median", "how": "Bytes copied CPU to GPU.", "ceilings": ["C2"], "required": true},
+    {"id": "M7", "group": "bus", "metric": "bytes_back_per_frame", "unit": "MB", "stat": "median", "how": "Bytes copied GPU to CPU.", "ceilings": ["C3", "F9"], "required": true},
+    {"id": "M8", "group": "bus", "metric": "copies_per_frame", "unit": "count", "stat": "median", "how": "Number of copy operations in each direction.", "ceilings": ["C2"], "required": true},
+    {"id": "M9", "group": "discovery", "metric": "write_discovery_calls_per_frame", "unit": "count", "stat": "median", "how": "GetWriteWatch / PAGEMAP_SCAN calls or guard faults per frame.", "ceilings": ["C1", "F2"], "required": false},
+    {"id": "M10", "group": "discovery", "metric": "write_discovery_ms", "unit": "ms", "stat": "median", "how": "Time spent in write discovery per frame.", "ceilings": ["C1"], "required": false},
+    {"id": "M11", "group": "readback", "metric": "gpu_written_bytes_per_frame", "unit": "MB", "stat": "median", "how": "Bytes the GPU wrote to title-visible memory.", "ceilings": ["C3"], "required": false},
+    {"id": "M12", "group": "readback", "metric": "cpu_read_of_gpu_written_bytes", "unit": "MB", "stat": "median", "how": "Of M11, bytes the CPU read before the GPU overwrote them (first-touch faults on protected pages).", "ceilings": ["C3"], "required": false},
+    {"id": "M13", "group": "memory", "metric": "commit_gb", "unit": "GB", "stat": "peak", "how": "Process commit charge.", "ceilings": ["C6"], "required": true},
+    {"id": "M14", "group": "memory", "metric": "working_set_gb", "unit": "GB", "stat": "peak", "how": "Resident set.", "ceilings": ["C6"], "required": true},
+    {"id": "M15", "group": "memory", "metric": "page_ins_per_s", "unit": "count/s", "stat": "median", "how": "Hard page faults per second.", "ceilings": ["C6"], "required": true},
+    {"id": "M16", "group": "memory", "metric": "vram_used_gb", "unit": "GB", "stat": "peak", "how": "Dedicated VRAM in use (or GPU-visible shared memory on an APU).", "ceilings": ["C6"], "required": true}
+  ]
+}
